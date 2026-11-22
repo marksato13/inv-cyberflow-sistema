@@ -123,3 +123,46 @@ puerto = 8788
 # Si llega por Tailscale a traves de un enrutador de subred, el sensor ve la
 # IP de ESE enrutador, no la del portatil: Tailscale traduce el origen.
 permitir = ["10.10.10.30"]
+
+[reentrenamiento]
+# Reentrenamiento supervisado (docs/APRENDIZAJE.md). El timer solo se genera
+# al activarlo; un candidato nunca sustituye al modelo vigente sin "promover".
+activo = false
+modo = "supervisado"
+
+# Directorio de trabajo y conjuntos de referencia. Configura base con la
+# particion usada para calibrar el modelo y ataques con ventanas etiquetadas
+# de esta instalacion antes de activar la politica.
+directorio = "artifacts/aprendizaje"
+oro = "artifacts/aprendizaje/oro/oro.csv"
+base = ""
+ataques = ""
+
+# Requisitos para formar un candidato con lotes diarios.
+cadencia_dias = 30
+dias_minimos = 7
+filas_minimas_lote = 500
+margen_contaminacion_s = 300
+usar_alertas_suricata = true
+
+# Control de valores atipicos y deriva respecto a la referencia.
+cuantil_referencia = 0.999
+tolerancia_atipica = 0.5
+max_variables_atipicas = 3
+psi_alerta = 0.25
+psi_rechazo_lote = 0.5
+tasa_anomala_max = 0.15
+dias_deriva = 3
+alpha = 0.05
+
+# Limites de influencia de los datos nuevos y criterios de evaluacion.
+max_fraccion_nueva = 0.30
+max_fraccion_ip = 0.10
+tolerancia_fpr = 0.005
+tolerancia_deteccion = 0.0
+conservar_modelos = 3
+semilla = 20260813
+
+# Tramos de ataque o prueba que no deben entrar al entrenamiento: "IP@ini/fin"
+# en ISO 8601, o "*@ini/fin" para todas las IP. Vacio hasta conocer la red.
+excluir_ventanas = []
