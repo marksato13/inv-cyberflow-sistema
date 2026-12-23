@@ -1025,6 +1025,25 @@ catch (e) { document.documentElement.dataset.tema = 'claro'; }</script>
   /* Mapa: vista oculta (ojo tachado) y conmutador Lab / Operativa. */
   #topoVista .vista-oculta { display: inline-flex; align-items: center; justify-content: center; opacity: 0.55; cursor: not-allowed; }
   #topoVista .vista-oculta:hover { background: none; }
+  /* Vista 3 · Detector híbrido (22-dic): metodología del artículo, sin estado vivo. */
+  .topo-bar .topo-desarrollo { margin-left: 0; }
+  .topo-bar .topo-desarrollo[hidden], .topo-proc[hidden], .topo-modo[hidden], .flujo-bar[hidden] { display: none; }
+  .topo-desarrollo[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .topo-proc, .proc-chip { font: 600 0.66rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 0.18rem 0.55rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
+  .topo-proc.metodo, .proc-chip.metodo { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .topo-proc.grabada, .proc-chip.grabada { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 55%, var(--border)); }
+  .topo-proc.operativo, .proc-chip.operativo { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, var(--border)); }
+  .topo-detail .proc-chip { display: inline-block; margin-bottom: 0.45rem; }
+  .topo-node.aparte .box { stroke-dasharray: 6 4; }
+  .topo-node.fase .box { fill: color-mix(in srgb, var(--accent) 7%, var(--surface-2)); }
+  .topo-node .fase-ttl { fill: var(--text); font: 700 12.5px var(--sans); }
+  .topo-node .fase-n { fill: color-mix(in srgb, var(--accent) 20%, transparent); stroke: var(--accent); stroke-width: 1; }
+  .topo-node .fase-nt { fill: var(--accent); font: 700 11px var(--mono); }
+  .topo-ley-txt { fill: var(--text-dim); font: 600 10px var(--mono); }
+  .topo-enlaces { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.8rem; font-size: 0.85rem; }
+  .topo-detail .fase-lista { margin: 0.6rem 0 0; padding-left: 1.2rem; font-size: 0.85rem; }
+  .topo-detail .fase-lista li { margin: 0.15rem 0; }
   .topo-modo button { white-space: nowrap; }
   .topo-lede { max-width: 980px; }
   /* Ojo del recorrido: círculo que despliega su texto al pasar el ratón. */
@@ -1465,11 +1484,16 @@ catch (e) { document.documentElement.dataset.tema = 'claro'; }</script>
           <div class="range-toggle" id="topoVista">
             <button data-vista="red">1 · Red y captura</button>
             <button data-vista="completa" class="active">2 · Operacional</button>
-            <button data-vista="construccion" class="vista-oculta" disabled title="Vista oculta" aria-label="Vista oculta"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+            <button data-vista="detector" id="topoVistaDetector" title="Detector híbrido según la metodología del artículo (tecla 3)">3 · Detector híbrido</button>
             <button data-vista="decision">4 · Decisión</button>
             <button data-vista="respuesta">5 · Respuesta</button>
             <button data-vista="carpetas">6 · Carpetas</button>
           </div>
+          <button id="topoDesarrolloBtn" class="export-btn topo-desarrollo" type="button" aria-pressed="false" aria-controls="topo" hidden title="Muestra u oculta las siete fases de desarrollo del detector (apartado 3.3)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+            <span id="topoDesarrolloTxt">Cómo se desarrolló</span>
+          </button>
+          <span class="topo-proc" id="topoProcedencia" hidden></span>
           <div class="range-toggle topo-modo" id="topoModo" title="Lab: lo montado para el ensayo · Operativa: solo el flujo de una red real">
             <button data-modo="lab">Vista lab</button>
             <button data-modo="operativa">Vista operativa</button>
@@ -4024,6 +4048,8 @@ function flujoColor(f) {
 function renderFlujoBar() {
   const bar = document.getElementById('flujoBar');
   if (!bar) return;
+  // La vista 3 es explicación fija: no sigue ninguna IP.
+  if (topoVista === 'detector') { bar.hidden = true; flujoFirma = null; return; }
   const c = flujoCandidatas(), f = flujoActual();
   const firma = JSON.stringify([c, f && f.ip, topoVista]);
   if (firma === flujoFirma) return;     // no repintar el <select> mientras se usa
@@ -4902,6 +4928,58 @@ const TOPO_VISTAS = {
       { d: 'M1420,432 L1420,316', desde: 'a_hum',    hasta: 'c_cong', etiqueta: 'promover: modelo nuevo', ex: 1476, ey: 374 },
     ],
   },
+  // --- Vista 3 · DETECTOR HIBRIDO (22-dic): el detector en operacion segun la
+  // metodologia del articulo sometido (3.3, Fig. 8, Tabla 2). Es una
+  // explicacion FIJA: sus nodos no leen estado vivo (ids h_* y f_*) y sus
+  // conectores son de tipo fijo. Las siete fases de 3.3 se anaden debajo, en
+  // otra banda, solo al pulsar «Cómo se desarrolló» (ver topoV()).
+  detector: {
+    w: 1600, h: 456,
+    packets: [
+      { d: 'M200,129 L236,129 L328,158 L328,210 L420,239 L456,190 L652,184 L700,99 L948,99 L1148,99 L1265,155 L1340,184 L1384,259', dur: '7s', begin: '0s' },
+      { d: 'M200,239 L236,140 L328,158 L328,210 L420,239 L456,190 L652,184 L700,279 L948,279 L1148,279 L1265,213 L1340,184 L1384,259', dur: '7s', begin: '0s' },
+    ],
+    grupos: [
+      { x: 8,    y: 36,  w: 206, h: 300, txt: 'Fuentes', n: 1 },
+      { x: 224,  y: 36,  w: 444, h: 330, txt: 'Observación cada 10 s', n: 2 },
+      { x: 684,  y: 36,  w: 676, h: 300, txt: 'Dos ramas en paralelo', n: 3 },
+      { x: 1372, y: 36,  w: 216, h: 300, txt: 'Salida', n: 4 },
+      { x: 684,  y: 352, w: 676, h: 96,  txt: 'Vía rápida · fuera del híbrido' },
+    ],
+    nodos: [
+      { id: 'h_pcap',      x: 20,   y: 100, w: 180, h: 58, icono: 'captura',  titulo: 'PCAP',               tag: 'TCPDUMP · L3·L4',   val: 'paquetes' },
+      { id: 'h_eve',       x: 20,   y: 210, w: 180, h: 58, icono: 'lupa',     titulo: 'Eventos EVE',        tag: 'SURICATA · L7',     val: 'HTTP · DNS · TLS' },
+      { id: 'h_limpia',    x: 236,  y: 100, w: 184, h: 58, icono: 'tijera',   titulo: 'Depuración',         tag: 'COPIAS · CONTROL',  val: 'sin duplicados' },
+      { id: 'h_agrupa',    x: 236,  y: 210, w: 184, h: 58, icono: 'usuarios', titulo: 'IP iniciadora',      tag: 'AGRUPACIÓN',        val: 'una fila por IP' },
+      { id: 'h_obs',       x: 456,  y: 155, w: 196, h: 58, icono: 'tabla',    titulo: 'Observación',        tag: 'CADA 10 s',         val: 'ventanas 10·30·60 s' },
+      { id: 'h_enlace',    x: 456,  y: 290, w: 196, h: 48, icono: 'tijera',   titulo: 'Enlace · 3 var.',    val: 'no entran al modelo', clase: 'sumidero' },
+      { id: 'h_std',       x: 700,  y: 70,  w: 200, h: 58, icono: 'tabla',    titulo: '28 estandarizadas',  tag: 'ENTRADAS DEL IF',   val: 'L3 9 · L4 8 · L7 11' },
+      { id: 'h_if',        x: 948,  y: 70,  w: 200, h: 58, icono: 'modelo',   titulo: 'Isolation Forest',   tag: 'NORMALIDAD Y UMBRAL', val: 's(x) < θ → señal' },
+      { id: 'h_orig',      x: 700,  y: 250, w: 200, h: 58, icono: 'tabla',    titulo: 'Conteos originales', tag: 'SIN ESTANDARIZAR',  val: 'y proporciones' },
+      { id: 'h_reglas',    x: 948,  y: 250, w: 200, h: 58, icono: 'reglas',   titulo: 'Cuatro reglas',      tag: 'POR VENTANA',       val: 'FB·HTTP·escaneo·DNS' },
+      { id: 'h_o',         x: 1190, y: 155, w: 150, h: 58, icono: 'decision', titulo: 'O lógico', forma: 'rombo', rsub: 'basta una rama' },
+      { id: 'h_registro',  x: 1384, y: 110, w: 190, h: 58, icono: 'fichero',  titulo: 'Registro',           tag: 'PROCEDENCIA',       val: 'IF · regla · ambas', clase: 'artefacto' },
+      { id: 'h_propuesta', x: 1384, y: 230, w: 190, h: 58, icono: 'escudo',   titulo: 'Propuesta',          tag: 'VER 4 · DECISIÓN',  val: 'ALERT·LIMIT·BLOCK' },
+      { id: 'h_rapida',    x: 948,  y: 372, w: 200, h: 58, icono: 'radar',    titulo: 'Vía rápida',         tag: 'ESCANEO · APARTE',  val: 'no es 5.ª regla', clase: 'aparte' },
+    ],
+    aristas: [
+      { d: 'M200,129 L236,129',                     desde: 'h_pcap',    hasta: 'h_limpia',   tipo: 'fijo' },
+      { d: 'M200,239 C220,239 216,140 236,140',     desde: 'h_eve',     hasta: 'h_limpia',   tipo: 'fijo' },
+      { d: 'M328,158 L328,210',                     desde: 'h_limpia',  hasta: 'h_agrupa',   tipo: 'fijo' },
+      { d: 'M420,239 C440,239 436,190 456,190',     desde: 'h_agrupa',  hasta: 'h_obs',      tipo: 'fijo' },
+      { d: 'M554,213 L554,290',                     desde: 'h_obs',     hasta: 'h_enlace',   tipo: 'descarte' },
+      { d: 'M652,184 C676,184 676,99 700,99',       desde: 'h_obs',     hasta: 'h_std',      tipo: 'fijo' },
+      { d: 'M652,184 C676,184 676,279 700,279',     desde: 'h_obs',     hasta: 'h_orig',     tipo: 'fijo' },
+      { d: 'M900,99 L948,99',                       desde: 'h_std',     hasta: 'h_if',       tipo: 'fijo' },
+      { d: 'M900,279 L948,279',                     desde: 'h_orig',    hasta: 'h_reglas',   tipo: 'fijo' },
+      { d: 'M1148,99 C1220,99 1265,112 1265,155',   desde: 'h_if',      hasta: 'h_o',        tipo: 'fijo', etiqueta: 'señal IF', ex: 1214, ey: 90 },
+      { d: 'M1148,279 C1220,279 1265,256 1265,213', desde: 'h_reglas',  hasta: 'h_o',        tipo: 'fijo', etiqueta: 'regla activada', ex: 1222, ey: 300 },
+      { d: 'M1340,184 C1362,184 1362,139 1384,139', desde: 'h_o',       hasta: 'h_registro', tipo: 'fijo' },
+      { d: 'M1340,184 C1362,184 1362,259 1384,259', desde: 'h_o',       hasta: 'h_propuesta', tipo: 'fijo' },
+      { d: 'M20,146 L10,146 L10,401 L948,401',      desde: 'h_pcap',    hasta: 'h_rapida',   tipo: 'retorno', etiqueta: 'paquetes TCP, de forma continua', ex: 560, ey: 393 },
+      { d: 'M1148,401 C1420,401 1479,350 1479,288', desde: 'h_rapida',  hasta: 'h_propuesta', tipo: 'retorno', etiqueta: 'propone BLOCK', ex: 1250, ey: 420 },
+    ],
+  },
   // --- Vista RED Y CAPTURA: por donde va el trafico de prueba y por donde
   // llega su copia al sensor. Reusa los nodos vivos (span, nic, captura,
   // suricata) para que el estado sea el real. El recorrido de prueba y la copia
@@ -4960,14 +5038,14 @@ const TOPO_VISTAS = {
     ],
     nodos: [
       { id: 'variables',   x: 40,   y: 120, w: 190, h: 58, icono: 'tabla',  titulo: 'Variables / 10 s', tag: 'POR IP Y VENTANA' },
-      { id: 'd_excluida',  x: 40,   y: 204, w: 190, h: 48, icono: 'tijera', titulo: 'IP excluida',      tag: 'SE CUENTA · NO SE PUNTÚA', val: 'fuera de alcance', clase: 'sumidero' },
-      { id: 'modelo',      x: 330,  y: 70,  w: 200, h: 58, icono: 'modelo', titulo: 'Isolation Forest', tag: 'SOLO CON PAQUETES' },
-      { id: 'heuristicos', x: 330,  y: 170, w: 200, h: 58, icono: 'reglas', titulo: 'Heurísticos',      tag: 'TAMBIÉN SIN PAQUETES (L7)' },
+      { id: 'd_excluida',  x: 40,   y: 204, w: 214, h: 48, icono: 'tijera', titulo: 'IP excluida',      tag: 'SE CUENTA · NO SE PUNTÚA', val: 'fuera de alcance', clase: 'sumidero' },
+      { id: 'modelo',      x: 330,  y: 70,  w: 236, h: 58, icono: 'modelo', titulo: 'Isolation Forest', tag: 'SOLO CON PAQUETES' },
+      { id: 'heuristicos', x: 330,  y: 170, w: 236, h: 58, icono: 'reglas', titulo: 'Heurísticos',      tag: 'TAMBIÉN SIN PAQUETES (L7)' },
       { id: 'd_alert',     x: 630,  y: 70,  w: 200, h: 58, icono: 'decision', titulo: 'ALERT del modelo', tag: 's(x) < −0,622389', val: 'señal · sin medida' },
-      { id: 'd_reglas',    x: 630,  y: 170, w: 300, h: 58, icono: 'reglas', titulo: 'Regla disparada',  tag: 'ABUSO HTTP · DNS → LIMIT', val: 'fuerza bruta · escaneo → BLOCK' },
-      { id: 'registro',    x: 1060, y: 124, w: 200, h: 50, icono: 'fichero', titulo: 'motor_decision.log', tag: 'IP · VENTANA · SCORE · REGLA', clase: 'artefacto' },
+      { id: 'd_reglas',    x: 630,  y: 170, w: 300, h: 58, icono: 'reglas', titulo: 'Regla disparada',  tag: 'VOLUMEN HTTP · DNS → LIMIT', val: 'fuerza bruta · escaneo → BLOCK' },
+      { id: 'registro',    x: 1060, y: 124, w: 236, h: 50, icono: 'fichero', titulo: 'motor_decision.log', tag: 'IP · VENTANA · SCORE · REGLA', clase: 'artefacto' },
       { id: 'd_nunca',     x: 40,   y: 330, w: 200, h: 58, icono: 'tijera', titulo: 'Nunca bloquear',   tag: 'FILTRO', val: 'bastión · sensor · DNS' },
-      { id: 'd_severa',    x: 300,  y: 330, w: 200, h: 58, icono: 'decision', titulo: 'La más severa', forma: 'rombo', rsub: 'BLOCK > LIMIT · por IP' },
+      { id: 'd_severa',    x: 300,  y: 330, w: 200, h: 58, icono: 'decision', titulo: 'La más severa', forma: 'rombo', rsub: 'BLOCK prevalece' },
       { id: 'd_escalera',  x: 560,  y: 330, w: 200, h: 58, icono: 'ciclo',  titulo: 'Escalera',         tag: 'REINCIDENCIA EN 24 h', val: '300 → 1800 → 3600 s' },
       { id: 'feed',        x: 820,  y: 330, w: 200, h: 58, icono: 'fichero', titulo: 'Feed firmado',    tag: 'CON VERSIÓN DE UMBRALES' },
       { id: 'd_permit',    x: 560,  y: 440, w: 200, h: 58, icono: 'ojo',    titulo: 'PERMIT',           val: 'sin entrada en el feed' },
@@ -4978,8 +5056,8 @@ const TOPO_VISTAS = {
       { d: 'M135,178 L135,204',                      desde: 'variables',   hasta: 'd_excluida', tipo: 'descarte' },
       { d: 'M230,149 C280,149 280,99 330,99',        desde: 'variables',   hasta: 'modelo',     etiqueta: '28 variables', ex: 276, ey: 106 },
       { d: 'M230,149 C280,149 280,199 330,199',      desde: 'variables',   hasta: 'heuristicos', etiqueta: '+ conteos', ex: 280, ey: 204 },
-      { d: 'M530,99 L630,99',                        desde: 'modelo',      hasta: 'd_alert',    etiqueta: 'score &lt; umbral', ex: 580, ey: 90 },
-      { d: 'M530,199 L630,199',                      desde: 'heuristicos', hasta: 'd_reglas',   tipo: 'fijo' },
+      { d: 'M566,99 L630,99',                        desde: 'modelo',      hasta: 'd_alert',    etiqueta: 'score &lt; umbral', ex: 598, ey: 62 },
+      { d: 'M566,199 L630,199',                      desde: 'heuristicos', hasta: 'd_reglas',   tipo: 'fijo' },
       { d: 'M830,99 C960,99 950,140 1060,140',       desde: 'd_alert',     hasta: 'registro',   tipo: 'fijo' },
       { d: 'M930,199 C1000,199 990,158 1060,158',    desde: 'd_reglas',    hasta: 'registro',   tipo: 'fijo' },
       { d: 'M1160,174 C1160,300 140,236 140,330',    desde: 'registro',    hasta: 'd_nunca',    tipo: 'fijo', etiqueta: 'decisiones por ventana', ex: 660, ey: 286 },
@@ -4995,32 +5073,41 @@ const TOPO_VISTAS = {
   // Los tres tiempos se miden desde el inicio del ataque con el reloj del sensor
   // (docs/evidencias/tiempos-2026-10-06.md).
   respuesta: {
-    w: 1560, h: 350,
+    w: 1560, h: 438,
     packet: 'M40,139 L1286,139 L1198,230',
     grupos: [
       { x: 12,   y: 32, w: 510, h: 290, txt: 'Sensor',         n: 1 },
       { x: 560,  y: 32, w: 240, h: 290, txt: 'Bastión',        n: 2 },
       { x: 830,  y: 32, w: 480, h: 290, txt: 'Host protegido', n: 3 },
       { x: 1340, y: 32, w: 208, h: 290, txt: 'Persona',        n: 4 },
+      // 22-dic: leyenda de lo que afirma cada estado; cada uno exige su propia evidencia.
+      { x: 12,   y: 340, w: 1536, h: 90, txt: 'Leyenda · cada estado exige su propia evidencia' },
     ],
     nodos: [
       { id: 'control',    x: 40,   y: 110, w: 176, h: 58, icono: 'decision', titulo: 'Decisión', forma: 'rombo', rsub: 'detección ~2–40 s' },
       { id: 'feed',       x: 320,  y: 110, w: 176, h: 58, icono: 'fichero', titulo: 'Feed firmado',  tag: 'CICLO ≤ 10 s' },
       { id: 'relay',      x: 592,  y: 110, w: 176, h: 58, icono: 'espejo',  titulo: 'Relay',         tag: 'RÉPLICA', val: 'ciclo 10 s' },
-      { id: 'agente',     x: 860,  y: 110, w: 176, h: 58, icono: 'escudo',  titulo: 'Agente',        tag: 'VERIFICA LA FIRMA' },
+      { id: 'agente',     x: 860,  y: 110, w: 204, h: 58, icono: 'escudo',  titulo: 'Agente',        tag: 'VERIFICA LA FIRMA' },
       { id: 'p_nft',      x: 1110, y: 110, w: 176, h: 58, icono: 'escudo',  titulo: 'nftables',      tag: 'MEDIDA EN ~1,3 s', val: 'LIMIT · BLOCK', clase: 'acc-block' },
       { id: 'p_noaplica', x: 860,  y: 230, w: 176, h: 58, icono: 'tijera',  titulo: 'Firma inválida', tag: 'LO VIGENTE CADUCA', val: 'no aplica nada', clase: 'sumidero' },
       { id: 'p_caduca',   x: 1110, y: 230, w: 176, h: 58, icono: 'ciclo',   titulo: 'Caduca sola',   tag: 'TIMEOUT DEL SET', val: '300 · 1800 · 3600 s' },
       { id: 'p_manual',   x: 1356, y: 110, w: 176, h: 58, icono: 'ojo',     titulo: 'Retirada manual', tag: 'UNA PERSONA', val: 'nft delete element' },
+      { id: 'r_deteccion', x: 40,   y: 366, w: 330, h: 52, icono: 'lupa',     titulo: '1 · Detección',             val: 'señal registrada en el sensor' },
+      { id: 'r_propuesta', x: 410,  y: 366, w: 330, h: 52, icono: 'fichero',  titulo: '2 · Propuesta',             val: 'medida publicada en el feed' },
+      { id: 'r_aplicada',  x: 780,  y: 366, w: 340, h: 52, icono: 'escudo',   titulo: '3 · Aplicación confirmada', val: 'el agente la aplicó en nftables' },
+      { id: 'r_efecto',    x: 1160, y: 366, w: 360, h: 52, icono: 'ojo',      titulo: '4 · Efecto comprobado',     val: 'medido en el tráfico del ataque' },
     ],
     aristas: [
       { d: 'M216,139 L320,139',   desde: 'control', hasta: 'feed',       etiqueta: 'ciclo 10 s', ex: 268, ey: 130 },
       { d: 'M496,139 L592,139',   desde: 'feed',    hasta: 'relay',      tipo: 'fijo', etiqueta: 'copia', ex: 544, ey: 130 },
       { d: 'M768,139 L860,139',   desde: 'relay',   hasta: 'agente',     tipo: 'fijo', etiqueta: 'pull', ex: 814, ey: 130 },
-      { d: 'M1036,139 L1110,139', desde: 'agente',  hasta: 'p_nft',      tipo: 'fijo', etiqueta: 'válida', ex: 1073, ey: 130 },
+      { d: 'M1064,139 L1110,139', desde: 'agente',  hasta: 'p_nft',      tipo: 'fijo', etiqueta: 'válida', ex: 1087, ey: 130 },
       { d: 'M948,168 L948,230',   desde: 'agente',  hasta: 'p_noaplica', tipo: 'descarte' },
       { d: 'M1198,168 L1198,230', desde: 'p_nft',   hasta: 'p_caduca',   tipo: 'fijo' },
       { d: 'M1356,139 L1286,139', desde: 'p_manual', hasta: 'p_nft',     tipo: 'persona', etiqueta: 'retira', ex: 1322, ey: 130 },
+      { d: 'M370,392 L410,392',   desde: 'r_deteccion', hasta: 'r_propuesta', tipo: 'previsto' },
+      { d: 'M740,392 L780,392',   desde: 'r_propuesta', hasta: 'r_aplicada',  tipo: 'previsto' },
+      { d: 'M1120,392 L1160,392', desde: 'r_aplicada',  hasta: 'r_efecto',    tipo: 'previsto' },
     ],
   },
   // --- Vista CARPETAS: la arquitectura del repositorio como un arbol de tres
@@ -5128,11 +5215,58 @@ const TOPO_LEDE = {
   decision: 'Cómo se decide: el motor juzga cada ventana (modelo + reglas); el publicador agrupa por IP, elige lo más severo y fija la caducidad.',
   respuesta: 'Del veredicto a la regla en el host: feed firmado, réplica en el bastión, agente que verifica la firma y nftables con caducidad.',
   carpetas: 'Dónde vive cada pieza en el repositorio.',
+  detector: 'Cómo una observación llega al modelo, cómo se combina con las reglas y qué propone: dos ramas en paralelo que convergen en un O lógico.',
 };
+// Vista 3 · Detector híbrido: fases de desarrollo (3.3) que se despliegan bajo
+// el diagrama de operación con «Cómo se desarrolló». Sin acciones: no ejecutan nada.
+let topoDesarrollo = false;
+const TOPO_FASES = [
+  'Recolección de datos',
+  'Preprocesamiento y extracción de características',
+  'Partición del dataset',
+  'Escalado y entrenamiento del Isolation Forest',
+  'Calibración del umbral',
+  'Integración de heurísticos',
+  'Evaluación y congelado',
+];
+const TOPO_VISTAS_VALIDAS = ['red', 'completa', 'detector', 'decision', 'respuesta', 'carpetas'];
+// Parte el título de una fase en líneas de hasta ~24 caracteres (texto SVG sin ajuste automático).
+function topoPartirTitulo(t, max) {
+  const out = [];
+  let linea = '';
+  t.split(' ').forEach(p => {
+    if (linea && (linea + ' ' + p).length > max) { out.push(linea); linea = p; }
+    else linea = linea ? linea + ' ' + p : p;
+  });
+  if (linea) out.push(linea);
+  return out;
+}
+function topoBandaDesarrollo(base) {
+  const y0 = base.h + 8, w = 206, gap = 16, x0 = 16, h = 78;
+  const nodos = TOPO_FASES.map((t, i) => ({ id: 'f_' + (i + 1), x: x0 + i * (w + gap), y: y0 + 44, w, h,
+    titulo: t, fase: i + 1, clase: 'fase' }));
+  const aristas = nodos.slice(1).map((n, i) => {
+    const a = nodos[i], yy = a.y + h / 2;
+    return { d: `M${a.x + w},${yy} L${n.x},${yy}`, desde: a.id, hasta: n.id, tipo: 'fijo' };
+  });
+  const grupo = { x: 8, y: y0, w: base.w - 16, h: h + 64,
+    txt: 'Cómo se desarrolló · siete fases (3.3) · referencia, no se ejecutan desde aquí' };
+  return { nodos, aristas, grupo, h: y0 + h + 72 };
+}
 const topoCacheOp = {};
 function topoV() {
+  // La vista histórica «construccion» sigue oculta: sus cifras no son las del artículo.
   if (topoVista === 'construccion' || !TOPO_VISTAS[topoVista]) topoVista = 'completa';
   const base = TOPO_VISTAS[topoVista];
+  if (topoVista === 'detector') {
+    const claveD = 'detector|' + (topoDesarrollo ? 'des' : 'op');
+    if (topoCacheOp[claveD]) return topoCacheOp[claveD];
+    if (!topoDesarrollo) return (topoCacheOp[claveD] = base);
+    const b = topoBandaDesarrollo(base);
+    return (topoCacheOp[claveD] = Object.assign({}, base, {
+      h: b.h, nodos: base.nodos.concat(b.nodos), aristas: base.aristas.concat(b.aristas),
+      grupos: base.grupos.concat([b.grupo]) }));
+  }
   const clave = topoVista + '|' + topoModo;
   if (topoCacheOp[clave]) return topoCacheOp[clave];
   const fuera = new Set(TOPO_SIEMPRE_OCULTOS);
@@ -5155,6 +5289,33 @@ function pintarTopoModo() {
   if (l) l.textContent = (TOPO_LEDE[topoVista] || '') + (!TOPO_OP_OCULTOS[topoVista] ? ''
     : topoModo === 'operativa' ? ' Vista operativa: solo el flujo que existiría en una red real.'
     : ' Vista lab: incluye lo montado para el ensayo (Kali, clientes, réplica y comparador).') + ' Pulsa un componente para ver su detalle.';
+  pintarTopoProcedencia();
+}
+// Procedencia de lo que se ve: la vista 3 es explicación fija del artículo; las
+// vistas con estado muestran la grabación (demo estática) o la telemetría del sensor.
+function topoProcedencia() {
+  if (topoVista === 'detector') return { clase: 'metodo', txt: 'Metodología del artículo', tit: 'Explicación fija del artículo sometido (3.3–3.5); no muestra estado vivo' };
+  if (topoVista === 'carpetas') return null;
+  if (window.__GRABACION__) return { clase: 'grabada', txt: 'Demostración grabada', tit: 'Datos reproducidos de una grabación de la demo; no es el estado del laboratorio' };
+  return { clase: 'operativo', txt: 'Estado operativo', tit: 'Estado leído de la telemetría de este sensor' };
+}
+function pintarTopoProcedencia() {
+  const p = topoProcedencia();
+  const el = document.getElementById('topoProcedencia');
+  if (el) {
+    el.hidden = !p;
+    if (p) { el.className = 'topo-proc ' + p.clase; el.textContent = p.txt; el.title = p.tit; }
+  }
+  const det = topoVista === 'detector';
+  const mb = document.getElementById('topoModo');
+  if (mb) mb.hidden = det;
+  const db = document.getElementById('topoDesarrolloBtn');
+  if (db) {
+    db.hidden = !det;
+    db.setAttribute('aria-pressed', topoDesarrollo ? 'true' : 'false');
+    const t = document.getElementById('topoDesarrolloTxt');
+    if (t) t.textContent = topoDesarrollo ? 'Ocultar desarrollo' : 'Cómo se desarrolló';
+  }
 }
 // Ultimo estado de /api/aprendizaje (lo llena cargarAprendizaje). Los nodos del
 // aprendizaje en la topologia lo leen; con var y aqui arriba para que exista
@@ -5369,10 +5530,10 @@ const TOPO_TEXTO = {
     },
   },
   control: {
-    que: 'Fusiona las dos señales en UNA decisión por entidad y ventana. El motor registra PERMIT o ALERT (score bajo el umbral, o heurístico); la acción la pone la regla: LIMIT (degradar la tasa) para abuso HTTP o DNS, BLOCK (cortar) para fuerza bruta o escaneo. La anomalía del modelo, sola, queda como señal para revisión (política if_senal).',
+    que: 'Fusiona las dos señales en UNA decisión por entidad y ventana. Una señal exclusiva del modelo se registra como ALERT, sin restricción; la acción la pone la regla: LIMIT (degradar la tasa) para volumen HTTP elevado o DNS inusual, BLOCK (cortar) para fuerza bruta HTTP o escaneo. Sin señal, PERMIT, que no retira restricciones vigentes.',
     flujoTit: 'Cómo se decide la acción',
     flujo: [
-      {paso: 'Dos entradas', fichero: 'motor_decision.py', garantia: 'score del modelo (anomalía→LIMIT) + heurístico (confirmado→BLOCK)'},
+      {paso: 'Dos entradas', fichero: 'motor_decision.py', garantia: 'score del modelo (anomalía→ALERT) + regla (LIMIT o BLOCK según la regla)'},
       {paso: 'Acción más severa', fichero: 'publicar_feed.py', garantia: 'por IP; BLOCK gana a LIMIT y LIMIT a PERMIT'},
       {paso: 'Escalada por reincidencia', fichero: 'escalada.py', garantia: '300→1800→3600 s; nunca ∞ automático'},
       {paso: 'Lista nunca-bloquear', fichero: 'publicar_feed.py', garantia: 'gateways y DNS quedan siempre fuera'},
@@ -5386,7 +5547,7 @@ const TOPO_TEXTO = {
       ],
       editar: 'nano ~/cyberflow/scripts/engine/publicar_feed.py',
     },
-    nota: 'LIMIT existe por el coste de un falso positivo: ante una anomalía del modelo (que puede equivocarse) es más prudente degradar la tasa que cortar; el BLOCK se reserva para los heurísticos de alta confianza. El sensor DECIDE pero no ejecuta: solo observa por espejo. La acción la aplica el agente en el host, con el feed firmado de por medio.',
+    nota: 'La respuesta es graduada por evidencia: LIMIT degrada la tasa ante volumen HTTP elevado o DNS inusual y BLOCK se reserva para fuerza bruta y escaneo; la anomalía del modelo, sola, no restringe. El sensor DECIDE pero no ejecuta: solo observa por espejo. La acción la aplica el agente en el host, con el feed firmado de por medio.',
   },
   feed: {
     que: 'La lista FIRMADA (ed25519) de acciones que el sensor publica. Cada entrada: IP, acción, caducidad y motivo.',
@@ -5409,7 +5570,7 @@ const TOPO_TEXTO = {
     },
   },
   agente: {
-    que: 'Corre en cada host protegido: trae el feed, verifica la firma y sincroniza nftables (LIMIT con rate-limit, BLOCK con drop y timeout).',
+    que: 'Corre en cada host protegido: trae el feed, verifica su firma y su vigencia y sincroniza nftables (LIMIT con rate-limit, BLOCK con drop y timeout).',
     nota: 'Fail-safe: si la firma no verifica, no toca nada. Tabla aislada (policy accept): solo cae lo que trae el feed. Nunca bloquea gateways ni DNS. Demostrado: un BLOCK real cortó a la Kali (http_200 → http_000).',
     flujoTit: 'Cómo actúa en el host',
     flujo: [
@@ -5615,28 +5776,142 @@ const TOPO_TEXTO = {
   cf_mas: {
     que: 'Otras carpetas de scripts: dataset (construir el conjunto), evaluacion (comparar con Suricata), campaign (campañas de ataque), analysis, kali, f1/f6, articulo y entregables.',
   },
+  // ---- Vista 3 · DETECTOR HIBRIDO (metodología del artículo sometido, 3.3–3.5) ----
+  h_pcap: {
+    que: 'La copia SPAN llega a la interfaz de escucha (ens37, sin IP) y tcpdump la guarda en ficheros PCAP. De ahí salen las variables de red (L3) y de transporte (L4).',
+    enlaces: [{ vista: 'red', sel: 'nic', txt: 'Ver de dónde llega la copia en 1 · Red y captura' }],
+  },
+  h_eve: {
+    que: 'Suricata, sin reglas de alerta activas en el sensor, registra en eve.json los eventos HTTP, DNS y TLS de la misma copia. Es la fuente de las variables de aplicación (L7).',
+    nota: 'Ambas fuentes conservan marcas temporales; son las entradas del preprocesamiento (3.3.1).',
+  },
+  h_limpia: {
+    que: 'Antes de contar nada se depuran los registros: se excluyen las direcciones de gestión fuera de alcance y los protocolos de control (CARP y pfsync), y se eliminan las copias que introduce el espejo SPAN.',
+    lista: ['Copia del espejo: mismos campos de protocolo, direcciones, puertos, identificador IP y secuencia, a menos de 5 ms y con TTL que difiere como mucho en uno; se conserva la de mayor TTL.',
+            'Así las copias no inflan los conteos ni parecen retransmisiones (3.3.2).'],
+  },
+  h_agrupa: {
+    que: 'Los registros se agrupan por la IP que inició la comunicación y por tiempo: cada entidad tiene su propia fila.',
+  },
+  h_obs: {
+    que: 'Cada 10 s se obtiene una observación por IP iniciadora. Sus características se calculan sobre ventanas retrospectivas de 10, 30 y 60 s, solo con información disponible hasta el cierre de la ventana.',
+    lista: ['El extractor obtiene 31 variables: 28 de red, transporte y aplicación (L3 9, L4 8, L7 11) y 3 de enlace.',
+            'Las razones con denominador cero valen 0; contadores auxiliares, identificadores y marcas de tiempo viajan como metadatos, fuera de la entrada del modelo.'],
+  },
+  h_enlace: {
+    que: 'Las 3 variables de capa de enlace se calculan, pero no entran al modelo: quedan fuera del alcance del trabajo.',
+  },
+  h_std: {
+    que: 'Rama del modelo: las 28 características se estandarizan con el escalador ajustado solo con el entrenamiento, siempre en el mismo orden (Tabla 2).',
+    lista: ['L3 · red: 9 variables (n.º 1–9).', 'L4 · transporte: 8 variables (n.º 10–17).', 'L7 · aplicación: 11 variables (n.º 18–28).'],
+    nota: 'La variable 26 (fallos de negociación TLS) permanece en cero con la configuración de Suricata usada; se conserva para mantener las 28 entradas.',
+  },
+  h_if: {
+    que: 'El Isolation Forest asigna a cada observación una puntuación de normalidad (score_samples). Si queda por debajo del umbral, la rama del modelo emite señal.',
+    lista: ['Si la entidad no envió paquetes en los últimos 10 s, el IF omite esa observación; las reglas siguen evaluando sus ventanas.',
+            'Una señal exclusiva del IF solo genera ALERT, sin restricción.'],
+    flujoTit: 'Ficha del estudio (artículo sometido)',
+    flujo: [
+      {paso: 'Partición', fichero: '203 967 / 65 553 / 65 421', garantia: 'entrenamiento / validación / prueba de referencia; ≈60/20/20 por bloques de 2 h con guarda de 60 s'},
+      {paso: 'Modelo', fichero: 'IF · 500 árboles', garantia: 'entrenado solo con tráfico normal'},
+      {paso: 'Umbral', fichero: 'α = 0,01 · percentil 1', garantia: 'calculado en validación; score_samples θ = −0,622389 (en decision_function equivale a −0,122389)'},
+    ],
+    nota: 'La elección de α consideró la evaluación por ventanas y los controles de la Campaña A, por lo que sus métricas no son una estimación independiente.',
+  },
+  h_orig: {
+    que: 'Rama de las reglas: trabaja con los conteos y proporciones originales, sin estandarizar. Para HTTP se quitan eventos duplicados y registros tardíos sin trama cercana; para DNS, las consultas duplicadas por el espejo.',
+  },
+  h_reglas: {
+    que: 'Cuatro reglas deterministas evaluadas por ventana, con umbrales versionados aparte del umbral del IF.',
+    lista: ['Fuerza bruta HTTP: ≥ 5 solicitudes en 60 s y ≥ 0,80 de respuestas 401/403.',
+            'Volumen HTTP elevado: ≥ 600 solicitudes en 60 s y < 0,80 de fallos de autenticación.',
+            'Escaneo de puertos: ≥ 20 intentos en 30 s, ≥ 0,45 de puertos distintos y SYN-ACK/SYN en 10 s ≤ 0,30; o ráfaga ≥ 200 intentos en 30 s con ≥ 0,10 de puertos distintos y SYN-ACK/SYN ≤ 0,10.',
+            'DNS inusual: ≥ 30 consultas en 60 s y NXDOMAIN ≥ 0,50 o nombres distintos ≥ 0,80.'],
+    nota: 'Las reglas pueden evaluar una entidad aunque no haya enviado paquetes en los últimos 10 s.',
+  },
+  h_o: {
+    que: 'Las dos ramas convergen en una disyunción lógica (Eq. 6): basta que se active una para que el detector híbrido emita señal. Si no se activa ninguna, el resultado es PERMIT.',
+    nota: 'El registro conserva por separado la señal del IF y las reglas activadas, para medir el aporte de cada componente.',
+  },
+  h_registro: {
+    que: 'Cada decisión queda registrada con su procedencia: IP observada, cierre de la ventana, puntuación, umbral y componente que generó la señal (IF, regla o ambos).',
+  },
+  h_propuesta: {
+    que: 'La señal se traduce en una propuesta graduada: ALERT si solo la emite el IF, LIMIT con volumen HTTP elevado o DNS inusual, BLOCK con fuerza bruta HTTP o escaneo.',
+    enlaces: [{ vista: 'decision', sel: 'd_reglas', txt: 'Ver el origen de cada propuesta en 4 · Decisión' },
+              { vista: 'respuesta', sel: 'feed', txt: 'Seguir el feed firmado en 5 · Respuesta' }],
+  },
+  h_rapida: {
+    que: 'Proceso independiente de las cuatro reglas por ventana: no forma parte del O lógico ni modifica el IF, y no es una quinta regla del híbrido.',
+    lista: ['Lee de forma continua los paquetes TCP de la copia SPAN y, por par origen-destino, cuenta puertos con intentos fallidos (RST o 0,1 s sin SYN-ACK).',
+            'Emite señal con ≥ 8 puertos distintos fallidos en 2 s; no la repite para el mismo par durante 60 s. Propone BLOCK (Tabla 4).'],
+  },
+  f_1: {
+    que: 'Captura del tráfico del entorno: seis perfiles legítimos (ofimática, navegación, descargas, aplicación, ligero y errático) y ataques controlados desde Kali en periodos identificados. Las ventanas normales de la línea base abarcaron 69,6 h.',
+  },
+  f_2: {
+    que: 'Depuración (exclusiones y copias del espejo) y extracción de las 31 variables por IP iniciadora, cada 10 s, sobre ventanas de 10, 30 y 60 s. Las 28 de L3, L4 y L7 forman la entrada del modelo.',
+  },
+  f_3: {
+    que: 'Bloques temporales de dos horas repartidos con un ciclo determinista de cinco bloques (entrenamiento, entrenamiento, validación, entrenamiento, prueba), con una guarda de 60 s al inicio de cada bloque posterior.',
+    lista: ['Entrenamiento: 203 967 observaciones.', 'Validación: 65 553.', 'Prueba de referencia: 65 421.', 'Proporción aproximada 60/20/20.'],
+  },
+  f_4: {
+    que: 'El escalador se ajusta solo con el entrenamiento normal; el Isolation Forest se entrena con esas observaciones estandarizadas: 500 árboles, submuestras de 256 y semilla fija.',
+  },
+  f_5: {
+    que: 'El umbral se calcula como cuantil de las puntuaciones de normalidad en validación. Con α = 0,01 (percentil 1), θ = −0,622389 en score_samples, equivalente a −0,122389 en decision_function.',
+  },
+  f_6: {
+    que: 'Se integran las cuatro reglas deterministas sobre valores originales y se combinan con la señal del IF mediante un O lógico; la vía rápida de escaneo queda fuera de esa combinación.',
+  },
+  f_7: {
+    que: 'Con escalador e IF fijos se evalúan el umbral, las ventanas de ataque y la referencia normal. Después se congela la configuración.',
+    lista: ['Congelar = conservar el modelo, el escalador, el umbral con su precisión completa, el orden de las variables y la versión de las reglas, con sus huellas SHA-256 en un manifiesto.',
+            'Antes de desplegar se comprueba que los artefactos reproduzcan las decisiones de referencia.',
+            'Las pruebas del estudio se hicieron con esta configuración congelada.'],
+    nota: 'Despliegue (3.5): el detector corre en el sensor con systemd; el monitoreo es de solo lectura y un modelo candidato solo se activa con aprobación humana.',
+    enlaces: [{ href: '#s-despliegue', txt: 'Ver Despliegue' }],
+  },
+  // ---- Vista RESPUESTA · leyenda de estados ----
+  r_deteccion: {
+    que: 'El sensor registró una señal (IF, regla o vía rápida) para una IP y una ventana. Afirma que hubo detección, no que se haya actuado.',
+  },
+  r_propuesta: {
+    que: 'La política tradujo la señal en una medida (LIMIT o BLOCK) y el publicador la incluyó en el feed firmado. Afirma que se propuso, no que se aplicó.',
+  },
+  r_aplicada: {
+    que: 'El agente del host protegido verificó la firma y la vigencia del feed y aplicó la medida con nftables. Solo se afirma con el registro o acuse del agente.',
+  },
+  r_efecto: {
+    que: 'Se midió que el tráfico del ataque cambió tras la medida. Requiere evidencia propia en el tráfico; no se infiere de que la medida esté aplicada.',
+    nota: 'En el artículo, el efecto sobre el ataque se confirmó solo en los cinco episodios de fuerza bruta HTTP.',
+  },
   // ---- Vista DECISION ----
   d_alert: {
-    que: 'Una ventana con paquetes cuyo score queda por debajo del umbral. Con la política vigente (if_senal) el modelo solo es señal: marca la ventana para revisión y confirma la regla, pero por sí solo no publica medida.',
-    nota: 'Sin paquetes en la ventana el modelo no puntúa, para no alertar por silencio de red.',
+    que: 'Señal exclusiva del Isolation Forest: una ventana con paquetes cuya puntuación queda por debajo del umbral se registra como ALERT, sin restricción. Por sí sola no propone LIMIT ni BLOCK.',
+    nota: 'Sin paquetes en los últimos 10 s el modelo no puntúa, para no alertar por silencio de red; las reglas sí siguen evaluando.',
+    enlaces: [{ vista: 'detector', sel: 'h_if', txt: 'Ver la rama del modelo en 3 · Detector híbrido' }],
   },
   d_reglas: {
-    que: 'Cuatro reglas versionadas. Fuerza bruta y escaneo de puertos piden BLOCK; abuso HTTP y DNS de alta entropía piden LIMIT.',
-    nota: 'Sus umbrales son criterio razonado, no calibración estadística como el umbral del modelo.',
+    que: 'Origen de cada propuesta: fuerza bruta HTTP y escaneo de puertos proponen BLOCK; volumen HTTP elevado y DNS inusual proponen LIMIT. La vía rápida de escaneo también propone BLOCK, pero es un proceso aparte, no una quinta regla.',
+    nota: 'La propuesta DNS no equivale a una intervención en la Campaña B principal, donde faltaba el agente DNS habilitado; la aplicación del límite DNS se verificó en una prueba complementaria. Los umbrales de las reglas se versionan aparte del umbral del modelo.',
+    enlaces: [{ vista: 'detector', sel: 'h_reglas', txt: 'Ver las cuatro reglas en 3 · Detector híbrido' }],
   },
   d_nunca: {
     que: 'Antes de combinar, el publicador descarta la infraestructura: bastión, sensor, gateways y DNS.',
     nota: 'Pase lo que pase en el motor, esas direcciones no llegan al feed.',
   },
   d_severa: {
-    que: 'Por cada IP se queda con el veredicto más severo de los últimos 120 s: BLOCK gana a LIMIT.',
+    que: 'Para el mismo origen, destino y alcance, BLOCK prevalece sobre LIMIT.',
+    nota: 'El publicador combina por IP cada 10 s sobre los últimos 120 s.',
   },
   d_escalera: {
-    que: 'La caducidad crece con la reincidencia en 24 h: 300 s, luego 1800 s, luego 3600 s. LIMIT es siempre 300 s.',
-    nota: 'Desde el tercer BLOCK la entrada queda marcada para revisión humana. Nunca hay bloqueo automático indefinido.',
+    que: 'La respuesta es graduada por evidencia y reincidencia, no una secuencia obligatoria ALERT → LIMIT → BLOCK. LIMIT dura 5 min (300 s); BLOCK dura 5, 30 o 60 min (300, 1800 o 3600 s) según la reincidencia del par origen-destino.',
+    nota: 'Desde el tercer episodio de bloqueo la entrada queda marcada para revisión humana. Bloqueos separados por ≤ 120 s cuentan como un episodio; el contador se reinicia tras más de 24 h sin actividad sancionada.',
   },
   d_permit: {
-    que: 'Sin señal del modelo ni de las reglas, la IP no entra al feed y no se le aplica nada.',
+    que: 'Sin señal del modelo ni de las reglas: PERMIT. No añade entrada al feed y no elimina restricciones vigentes, que siguen hasta su vencimiento o su retirada explícita.',
   },
   d_limit: {
     que: 'Limitación de tasa durante 300 s. Degrada sin cortar: es la respuesta cuando la señal es ambigua.',
@@ -6129,6 +6404,19 @@ function renderTopologia(status) {
     const cy = n.y + n.h / 2;
     const color = e.estado === 'ok' ? 'var(--ok)' : e.estado === 'warn' ? 'var(--amber)'
                 : e.estado === 'bad' ? 'var(--danger)' : 'var(--border)';
+    // Fase de desarrollo (vista 3): número en círculo y título en varias líneas.
+    if (n.fase) {
+      const lineas = topoPartirTitulo(n.titulo, 23);
+      const y1 = n.y + n.h / 2 - (lineas.length - 1) * 8 + 4;
+      const tsp = lineas.map((l, i) => `<tspan x="${n.x + 42}" y="${y1 + i * 16}">${l}</tspan>`).join('');
+      return `<g class="topo-node fase ${topoSel === n.id ? 'sel' : ''}" data-node="${n.id}" tabindex="0" role="button" aria-label="Fase ${n.fase}: ${n.titulo}">
+        <rect class="box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="9"/>
+        <circle class="fase-n" cx="${n.x + 20}" cy="${n.y + n.h / 2}" r="11"/>
+        <text class="fase-nt" x="${n.x + 20}" y="${n.y + n.h / 2 + 4}" text-anchor="middle">${n.fase}</text>
+        <text class="fase-ttl">${tsp}</text>
+        <title>Fase ${n.fase} · ${n.titulo}</title>
+      </g>`;
+    }
     // Nodo de DECISION: rombo (diamante). Lleva el titulo centrado y una
     // etiqueta corta debajo; sus conectores salientes ya van rotulados.
     if (n.forma === 'rombo') {
@@ -6207,18 +6495,65 @@ function escalaActual() {
   return topoZoom != null ? topoZoom : escalaAjuste();
 }
 
-on('topoVista', 'click', (ev) => {
-  const b = ev.target.closest('button[data-vista]');
-  if (!b) return;
-  topoVista = b.dataset.vista;
-  document.querySelectorAll('#topoVista button').forEach(x => x.classList.toggle('active', x === b));
+// Hash estable del mapa: #s-topologia (vista 2) o #s-topologia/<vista>, p. ej.
+// #s-topologia/detector. Solo se reescribe si el Mapa es la sección visible.
+function topoHash() {
+  return '#s-topologia' + (topoVista !== 'completa' ? '/' + topoVista : '');
+}
+function fijarVistaTopo(vista, sel) {
+  if (!TOPO_VISTAS_VALIDAS.includes(vista)) return;
+  topoVista = vista;
+  document.querySelectorAll('#topoVista button').forEach(x => {
+    const act = x.dataset.vista === vista;
+    x.classList.toggle('active', act);
+    x.setAttribute('aria-pressed', act ? 'true' : 'false');
+  });
   topoZoom = null;   // cada vista tiene otro tamano: se reajusta
+  if (sel && topoV().nodos.some(n => n.id === sel)) topoSel = sel;
   // Si el nodo seleccionado no existe en la vista nueva, se cae al primero.
   if (!topoV().nodos.some(n => n.id === topoSel)) {
     const prim = topoV().nodos.find(n => !n.host) || topoV().nodos[0];
     topoSel = prim ? prim.id : null;
   }
-  if (topoUltimo) renderTopologia(topoUltimo);
+  const sec = document.getElementById('s-topologia');
+  if (sec && sec.classList.contains('pag-activa')) {
+    try { history.replaceState(null, '', topoHash()); } catch (e) { /* sin hash */ }
+  }
+  if (topoUltimo) renderTopologia(topoUltimo); else pintarTopoModo();
+}
+on('topoVista', 'click', (ev) => {
+  const b = ev.target.closest('button[data-vista]');
+  if (!b || b.disabled) return;
+  fijarVistaTopo(b.dataset.vista);
+});
+// Teclado: flechas dentro del selector de vistas y teclas 1–6 con el Mapa visible.
+on('topoVista', 'keydown', (ev) => {
+  if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+  const bs = [...document.querySelectorAll('#topoVista button[data-vista]:not([disabled])')];
+  const i = bs.indexOf(document.activeElement);
+  if (i < 0) return;
+  ev.preventDefault();
+  const b = bs[(i + (ev.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length];
+  b.focus();
+  fijarVistaTopo(b.dataset.vista);
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-6]$/.test(ev.key)) return;
+  const sec = document.getElementById('s-topologia');
+  if (!sec || !sec.classList.contains('pag-activa')) return;
+  const t = ev.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const m = document.getElementById('codeModal');
+  if (m && !m.hidden) return;
+  const v = TOPO_VISTAS_VALIDAS[Number(ev.key) - 1];
+  if (v) { ev.preventDefault(); fijarVistaTopo(v); }
+});
+on('topoDesarrolloBtn', 'click', () => {
+  topoDesarrollo = !topoDesarrollo;
+  topoZoom = null;
+  // Al abrir, el detalle salta a la primera fase; al cerrar, vuelve al modelo.
+  topoSel = topoDesarrollo ? 'f_1' : (topoSel && topoSel.startsWith('f_') ? 'h_if' : topoSel);
+  if (topoUltimo) renderTopologia(topoUltimo); else pintarTopoModo();
 });
 
 on('topoModo', 'click', (ev) => {
@@ -6432,9 +6767,17 @@ function renderTopoDetalle() {
   const t = TOPO_TEXTO[n.id] || {};
   const filas = Object.entries(e.datos || {})
     .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  const cabIp = n.host && n.ip ? `<span class="state">${n.ip}</span>` : `<span class="state ${e.estado}">${e.valor}</span>`;
+  const cabIp = n.fase ? `<span class="state">Fase ${n.fase} de ${TOPO_FASES.length}</span>`
+    : n.host && n.ip ? `<span class="state">${n.ip}</span>` : `<span class="state ${e.estado}">${e.valor}</span>`;
   const herr = herramientasHTML(n.id);
+  // Vista 3 y leyenda de la vista 5: explicación fija, se dice de dónde sale.
+  const fijo = /^(h|f|r)_/.test(n.id);
+  const chip = fijo ? '<span class="proc-chip metodo" title="Explicación fija del artículo sometido; no es estado vivo">Metodología del artículo</span>' : '';
+  const enlaces = (t.enlaces || []).map(l => l.vista
+    ? `<a href="#s-topologia/${l.vista}" data-topo-vista="${l.vista}"${l.sel ? ` data-topo-sel="${l.sel}"` : ''}>${l.txt} &rarr;</a>`
+    : `<a href="${l.href}">${l.txt} &rarr;</a>`).join('');
   const cuerpo =
+    chip +
     `<h3>${n.titulo}${cabIp}</h3>` +
     (t.que ? `<p>${t.que}</p>` : '') +
     (n.id === 'modelo' ? decisionModeloHTML() : '') +
@@ -6446,8 +6789,10 @@ function renderTopoDetalle() {
     (t.flujo ? flujoHTML(t.flujo, t.flujoTit) : '') +
     codigoHTML(t.codigo) +
     filesHTML(n.id) +
+    (t.lista ? '<ul class="fase-lista">' + t.lista.map(x => `<li>${x}</li>`).join('') + '</ul>' : '') +
     (t.nota ? `<p class="dim">${t.nota}</p>` : '') +
-    (t.enlace ? `<p><a href="${t.enlace.href}"${t.enlace.vtab ? ` data-vtab="${t.enlace.vtab}"` : ''}>${t.enlace.txt} &rarr;</a></p>` : '');
+    (t.enlace ? `<p><a href="${t.enlace.href}"${t.enlace.vtab ? ` data-vtab="${t.enlace.vtab}"` : ''}>${t.enlace.txt} &rarr;</a></p>` : '') +
+    (enlaces ? `<div class="topo-enlaces">${enlaces}</div>` : '');
   document.getElementById('topoDetail').innerHTML = herr
     ? `<div class="det-con-herr"><div class="det-cuerpo">${cuerpo}</div>${herr}</div>` : cuerpo;
 }
@@ -6623,6 +6968,15 @@ on('topoArchivosBtn', 'click', async () => {
 });
 
 on('topoDetail', 'click', async (ev) => {
+  const tv = ev.target.closest('a[data-topo-vista]');
+  if (tv) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    fijarVistaTopo(tv.dataset.topoVista, tv.dataset.topoSel);
+    const c = document.getElementById('topoCanvas');
+    if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   const vc = ev.target.closest('.ver-codigo');
   if (vc) { await verCodigo(vc.dataset.ruta, vc.dataset.que); return; }
   const f = ev.target.closest('.topo-file');
@@ -7426,7 +7780,7 @@ function mostrarSeccion(id, subir) {
   if (ht) ht.textContent = SEC_TITULO.get(id) || 'CyberFlow';
   if (hs) hs.textContent = 'CyberFlow · ' + (SEC_SUB[id] || 'motor en vivo');
   pintarRelaciones(id);
-  try { history.replaceState(null, '', '#' + id); } catch (e) { /* sin hash */ }
+  try { history.replaceState(null, '', id === 's-topologia' ? topoHash() : '#' + id); } catch (e) { /* sin hash */ }
   if (subir !== false) window.scrollTo({ top: 0, behavior: 'auto' });
   // El Mapa se dibuja tambien mientras su seccion esta oculta (display:none ->
   // ancho 0 -> encaje al minimo). Al abrirlo, reajustar al ancho real.
@@ -7436,17 +7790,35 @@ function mostrarSeccion(id, subir) {
 }
 // Un solo delegado cubre el menu y los enlaces de contenido (p.ej. "Ver en
 // vivo" del diagrama), todos con href="#s-...".
+// #s-topologia/<vista> abre el Mapa directamente en esa vista (p. ej. /detector).
+function vistaDeHash(h) {
+  const partes = String(h || '').split('/');
+  if (partes[0] === 's-topologia' && partes[1] && TOPO_VISTAS_VALIDAS.includes(partes[1])) fijarVistaTopo(partes[1]);
+  return partes[0];
+}
 document.addEventListener('click', (ev) => {
   const a = ev.target.closest('a[href^="#s-"]');
   if (!a) return;
-  const id = (a.getAttribute('href') || '').slice(1);
+  const href = (a.getAttribute('href') || '').slice(1);
+  const id = href.split('/')[0];
   if (!seccionesPag.has(id)) return;
   ev.preventDefault();
+  vistaDeHash(href);
   mostrarSeccion(id);
 });
 // Seccion inicial: la del hash si es valida y visible; si no, la primera visible.
-const hashInicial = (location.hash || '').slice(1);
+const hashInicial = vistaDeHash((location.hash || '').slice(1));
 mostrarSeccion(seccionesPag.has(hashInicial) ? hashInicial : primeraVisible());
+// Un enlace pegado con el panel ya abierto (p. ej. #s-topologia/detector) cambia
+// solo el hash: se atiende aquí. replaceState no dispara este evento.
+window.addEventListener('hashchange', () => {
+  const h = (location.hash || '').slice(1);
+  const id = h.split('/')[0];
+  if (!seccionesPag.has(id)) return;
+  if (id === 's-topologia' && !h.includes('/')) fijarVistaTopo('completa');
+  vistaDeHash(h);
+  mostrarSeccion(id);
+});
 
 refresh();
 // ---- Variables por capa ---------------------------------------------------
