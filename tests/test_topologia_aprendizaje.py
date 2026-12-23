@@ -1,4 +1,4 @@
-"""La fila del aprendizaje supervisado en la vista «Construcción y entrenamiento».
+"""La fila del aprendizaje supervisado en la vista «7 · Entrenamiento» (antes «construccion»).
 
 Cada nodo nuevo tiene su texto en el detalle, su estado en vivo y sus ficheros en
 «Ver archivos»: un nodo sin las tres cosas seria un dibujo, no una vista.
@@ -22,9 +22,9 @@ NODOS = ["c_vivo", "a_oro", "a_san", "a_lin", "a_der", "a_inf", "a_ver", "a_hum"
 class FilaAprendizaje(unittest.TestCase):
     def test_cada_nodo_tiene_texto_estado_y_ficheros(self):
         html = dashboard.HTML
-        construccion = html[html.index("construccion: {"):html.index("let topoVista")]
+        vista = html[html.index("  entrenamiento: {"):html.index("let topoVista")]
         for n in NODOS:
-            self.assertIn("id: '%s'" % n, construccion, n)
+            self.assertIn("id: '%s'" % n, vista, n)
             self.assertRegex(html, r"\n  %s: \{" % n)                 # TOPO_TEXTO
         self.assertIn("case 'a_oro': case 'a_san'", html)             # estado en vivo
         with tempfile.TemporaryDirectory() as tmp:
@@ -41,9 +41,9 @@ class FilaAprendizaje(unittest.TestCase):
 
     def test_las_aristas_unen_nodos_que_existen(self):
         html = dashboard.HTML
-        construccion = html[html.index("construccion: {"):html.index("let topoVista")]
-        ids = set(re.findall(r"id: '([a-z_]+)'", construccion))
-        for desde, hasta in re.findall(r"desde: '([a-z_]+)',\s*hasta: '([a-z_]+)'", construccion):
+        vista = html[html.index("  entrenamiento: {"):html.index("let topoVista")]
+        ids = set(re.findall(r"id: '([a-z_]+)'", vista))
+        for desde, hasta in re.findall(r"desde: '([a-z_]+)',\s*hasta: '([a-z_]+)'", vista):
             self.assertIn(desde, ids)
             self.assertIn(hasta, ids)
 
