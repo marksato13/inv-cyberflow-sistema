@@ -1025,6 +1025,13 @@ catch (e) { document.documentElement.dataset.tema = 'claro'; }</script>
   /* Mapa: vista oculta (ojo tachado) y conmutador Lab / Operativa. */
   #topoVista .vista-oculta { display: inline-flex; align-items: center; justify-content: center; opacity: 0.55; cursor: not-allowed; }
   #topoVista .vista-oculta:hover { background: none; }
+  /* Ojo del selector de vistas: oculta o desbloquea 3, 4, 5 y 7. */
+  #topoVista button[hidden] { display: none; }
+  #topoVista .vista-ojo { display: inline-flex; align-items: center; justify-content: center; opacity: 0.6; }
+  #topoVista .vista-ojo:hover { opacity: 1; }
+  #topoVista .vista-ojo[aria-pressed="true"] { opacity: 1; color: var(--accent); }
+  #topoVista .vista-ojo .ojo-abierto, #topoVista .vista-ojo[aria-pressed="true"] .ojo-cerrado { display: none; }
+  #topoVista .vista-ojo[aria-pressed="true"] .ojo-abierto { display: inline; }
   /* Vista 3 · Detector híbrido (22-dic): metodología del artículo, sin estado vivo. */
   .topo-bar .topo-desarrollo { margin-left: 0; }
   .topo-bar .topo-desarrollo[hidden], .topo-proc[hidden], .topo-modo[hidden], .flujo-bar[hidden] { display: none; }
@@ -1484,10 +1491,12 @@ catch (e) { document.documentElement.dataset.tema = 'claro'; }</script>
           <div class="range-toggle" id="topoVista">
             <button data-vista="red">1 · Red y captura</button>
             <button data-vista="completa" class="active">2 · Operacional</button>
-            <button data-vista="detector" id="topoVistaDetector" title="Detector híbrido según la metodología del artículo (tecla 3)">3 · Detector híbrido</button>
-            <button data-vista="decision">4 · Decisión</button>
-            <button data-vista="respuesta">5 · Respuesta</button>
+            <button data-vista="detector" id="topoVistaDetector" class="vista-bloq" hidden title="Detector híbrido según la metodología del artículo (tecla 3)">3 · Detector híbrido</button>
+            <button data-vista="decision" class="vista-bloq" hidden>4 · Decisión</button>
+            <button data-vista="respuesta" class="vista-bloq" hidden>5 · Respuesta</button>
             <button data-vista="carpetas">6 · Carpetas</button>
+            <button data-vista="entrenamiento" class="vista-bloq" hidden title="Construcción del modelo y su actualización supervisada (tecla 7)">7 · Entrenamiento</button>
+            <button type="button" id="topoOjo" class="vista-ojo" aria-pressed="false" title="Mostrar las vistas ocultas" aria-label="Mostrar las vistas ocultas"><svg class="ojo-cerrado" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><svg class="ojo-abierto" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
           <button id="topoDesarrolloBtn" class="export-btn topo-desarrollo" type="button" aria-pressed="false" aria-controls="topo" hidden title="Muestra u oculta las siete fases de desarrollo del detector (apartado 3.3)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
@@ -4049,7 +4058,7 @@ function renderFlujoBar() {
   const bar = document.getElementById('flujoBar');
   if (!bar) return;
   // La vista 3 es explicación fija: no sigue ninguna IP.
-  if (topoVista === 'detector') { bar.hidden = true; flujoFirma = null; return; }
+  if (topoVista === 'detector' || topoVista === 'entrenamiento') { bar.hidden = true; flujoFirma = null; return; }
   const c = flujoCandidatas(), f = flujoActual();
   const firma = JSON.stringify([c, f && f.ip, topoVista]);
   if (firma === flujoFirma) return;     // no repintar el <select> mientras se usa
@@ -4878,39 +4887,39 @@ const TOPO_VISTAS = {
   // Fila 3: el aprendizaje supervisado de cyberflow_aprendizaje.py, de
   // izquierda a derecha, con sus cuatro defensas y la aprobacion humana que
   // devuelve el modelo nuevo a "Congelar".
-  construccion: {
+  entrenamiento: {
     w: 1560, h: 600,
     packet: 'M140,104 L1420,104 L1420,284 L908,284 L908,316 L344,432 L344,464 L1420,464 L1420,316',
     grupos: [
-      { x: 20, y: 36,  w: 1520, h: 130, txt: 'Construcción: una vez, en seco, con datos de esta red', n: 1 },
+      { x: 20, y: 36,  w: 1520, h: 130, txt: 'Construcción (3.3): una vez, con tráfico normal de esta red', n: 1 },
       { x: 20, y: 216, w: 1520, h: 130, txt: 'Operación', n: 2 },
-      { x: 20, y: 396, w: 1520, h: 150, txt: 'Reentrenamiento con aprobación humana: cada noche, lo promueve una persona', n: 3 },
+      { x: 20, y: 396, w: 1520, h: 150, txt: 'Actualización supervisada (3.5): lote cada noche · candidato cada 30 días · lo activa una persona', n: 3 },
     ],
     nodos: [
-      { id: 'c_datos',   x: 40,   y: 72,  w: 200, h: 64, icono: 'disco',    titulo: 'Datos de la red',      tag: 'SPAN → PCAP + eve.json', val: '335 202 ventanas' },
-      { id: 'c_limpia',  x: 296,  y: 72,  w: 200, h: 64, icono: 'tijera',   titulo: 'Limpieza y alcance',   tag: 'espejo · control · excluidas', val: 'sin imputación' },
-      { id: 'c_part',    x: 552,  y: 72,  w: 200, h: 64, icono: 'tabla',    titulo: 'Partición',            tag: 'train / validación / test', val: '204 148 / 65 633 / 65 421' },
-      { id: 'c_cand',    x: 808,  y: 72,  w: 200, h: 64, icono: 'modelo',   titulo: 'Candidatos',           tag: 'IF · LOF · OCSVM · EE', val: '7 (laboratorio) · IF aquí' },
-      { id: 'c_metr',    x: 1064, y: 72,  w: 200, h: 64, icono: 'lupa',     titulo: 'Comparar métricas',    tag: 'FPR · recall · F1 · AUC', val: 'criterio fijado antes' },
-      { id: 'c_sel',     x: 1320, y: 72,  w: 200, h: 64, icono: 'decision', titulo: 'Selección', forma: 'rombo', rsub: 'IF → esta red' },
+      { id: 'c_datos',   x: 40,   y: 72,  w: 224, h: 64, icono: 'disco',    titulo: 'Datos normales',       tag: 'SPAN → PCAP + EVE', val: '337 719 observaciones' },
+      { id: 'c_limpia',  x: 296,  y: 72,  w: 224, h: 64, icono: 'tijera',   titulo: 'Limpieza y alcance',   tag: 'espejo · control · fuera', val: 'sin imputación' },
+      { id: 'c_part',    x: 552,  y: 72,  w: 224, h: 64, icono: 'tabla',    titulo: 'Partición',            tag: 'bloques 2 h · guarda 60 s', val: '203 967 / 65 553 / 65 421' },
+      { id: 'c_cand',    x: 808,  y: 72,  w: 224, h: 64, icono: 'modelo',   titulo: 'Candidatos',           tag: 'IF y 4 alternativas', val: 'mismas 28 variables' },
+      { id: 'c_metr',    x: 1064, y: 72,  w: 224, h: 64, icono: 'lupa',     titulo: 'Comparar métricas',    tag: 'FPR · recall · F1', val: 'umbral en validación' },
+      { id: 'c_sel',     x: 1320, y: 72,  w: 200, h: 64, icono: 'decision', titulo: 'Selección', forma: 'rombo', rsub: 'IF · menor FPR' },
       { id: 'c_cong',    x: 1320, y: 252, w: 200, h: 64, icono: 'cpu',      titulo: 'Congelar modelo', tag: 'α=0,01 · −0,622389', val: 'sha256 df547da0…' },
       { id: 'c_desp',    x: 1064, y: 252, w: 200, h: 64, icono: 'nic',      titulo: 'Despliegue',           tag: 'promover + verificar', val: 'manifiesto + hash' },
       { id: 'c_acum',    x: 808,  y: 252, w: 200, h: 64, icono: 'fichero',  titulo: 'Acumulación',          tag: 'temporizador · v3', val: 'cada 10 min' },
-      { id: 'c_vivo',    x: 552,  y: 252, w: 200, h: 64, icono: 'escudo',   titulo: 'Motor en vivo',        tag: 'PERMIT · ALERT · BLOCK', val: 'marca IPs sospechosas' },
-      { id: 'a_oro',     x: 40,   y: 432, w: 176, h: 64, icono: 'disco',    titulo: 'Conjunto de oro',      tag: 'FIJO · NUNCA ENTRENA', val: 'test de la nota L', clase: 'artefacto' },
-      { id: 'a_san',     x: 256,  y: 432, w: 176, h: 64, icono: 'tijera',   titulo: '1 · Saneamiento',        tag: 'LOTE · EXCLUYE VENTANAS', val: 'fuera lo marcado y atípico' },
-      { id: 'a_lin',     x: 472,  y: 432, w: 176, h: 64, icono: 'fichero',  titulo: '2 · Linaje',             tag: 'SHA256 ENCADENADO', val: 'registro.jsonl', clase: 'artefacto' },
-      { id: 'a_der',     x: 688,  y: 432, w: 176, h: 64, icono: 'lupa',     titulo: '4 · Deriva',             tag: 'CONTRA EL ORO', val: 'PSI · % anómalo' },
-      { id: 'a_inf',     x: 904,  y: 432, w: 176, h: 64, icono: 'modelo',   titulo: '3 · Candidato',          tag: 'LÍMITE DE INFLUENCIA', val: 'nuevo ≤ 30 % · IP ≤ 10 %' },
-      { id: 'a_ver',     x: 1120, y: 432, w: 176, h: 64, icono: 'decision', titulo: 'Veredicto', forma: 'rombo', rsub: 'FPR≤ · det≥' },
-      { id: 'a_hum',     x: 1332, y: 432, w: 176, h: 64, icono: 'ojo',      titulo: 'Aprobación humana',    tag: 'PROMOVER · REVERTIR', val: 'con copia del .toml' },
+      { id: 'c_vivo',    x: 552,  y: 252, w: 200, h: 64, icono: 'escudo',   titulo: 'Motor en vivo',        tag: 'PERMIT · ALERT · REGLAS', val: 'marca IPs sospechosas' },
+      { id: 'a_oro',     x: 40,   y: 432, w: 196, h: 64, icono: 'disco',    titulo: 'Conjunto de oro',      tag: 'FIJO · NUNCA ENTRENA', val: 'test de calibración', clase: 'artefacto' },
+      { id: 'a_san',     x: 256,  y: 432, w: 196, h: 64, icono: 'tijera',   titulo: '1 · Saneamiento',        tag: 'LOTE DIARIO 00:30', val: 'quita lo marcado' },
+      { id: 'a_lin',     x: 472,  y: 432, w: 196, h: 64, icono: 'fichero',  titulo: '2 · Linaje',             tag: 'SHA256 ENCADENADO', val: 'registro.jsonl', clase: 'artefacto' },
+      { id: 'a_der',     x: 688,  y: 432, w: 196, h: 64, icono: 'lupa',     titulo: '4 · Deriva',             tag: 'CONTRA EL ORO', val: '3 días → adelanta' },
+      { id: 'a_inf',     x: 904,  y: 432, w: 196, h: 64, icono: 'modelo',   titulo: '3 · Candidato',          tag: '30 DÍAS · ≥ 7 LOTES', val: 'nuevo ≤30% · IP ≤10%' },
+      { id: 'a_ver',     x: 1120, y: 432, w: 176, h: 64, icono: 'decision', titulo: 'Veredicto', forma: 'rombo', rsub: 'FPR ≤ +0,5 pp · det ≥' },
+      { id: 'a_hum',     x: 1332, y: 432, w: 196, h: 64, icono: 'ojo',      titulo: 'Aprobación humana',    tag: 'PROMOVER · REVERTIR', val: 'con copia del .toml' },
     ],
     aristas: [
-      { d: 'M240,104 L296,104',   desde: 'c_datos',  hasta: 'c_limpia' },
-      { d: 'M496,104 L552,104',   desde: 'c_limpia', hasta: 'c_part' },
-      { d: 'M752,104 L808,104',   desde: 'c_part',   hasta: 'c_cand' },
-      { d: 'M1008,104 L1064,104', desde: 'c_cand',   hasta: 'c_metr' },
-      { d: 'M1264,104 L1320,104', desde: 'c_metr',   hasta: 'c_sel' },
+      { d: 'M264,104 L296,104',   desde: 'c_datos',  hasta: 'c_limpia' },
+      { d: 'M520,104 L552,104',   desde: 'c_limpia', hasta: 'c_part' },
+      { d: 'M776,104 L808,104',   desde: 'c_part',   hasta: 'c_cand' },
+      { d: 'M1032,104 L1064,104', desde: 'c_cand',   hasta: 'c_metr' },
+      { d: 'M1288,104 L1320,104', desde: 'c_metr',   hasta: 'c_sel' },
       { d: 'M1420,136 L1420,252', desde: 'c_sel',    hasta: 'c_cong', etiqueta: 'umbral desde validación', ex: 1476, ey: 198 },
       { d: 'M1320,284 L1264,284', desde: 'c_cong',   hasta: 'c_desp' },
       { d: 'M1064,284 L1008,284', desde: 'c_desp',   hasta: 'c_acum' },
@@ -4918,11 +4927,11 @@ const TOPO_VISTAS = {
       { d: 'M552,120 C380,150 128,300 128,432', desde: 'c_part', hasta: 'a_oro', tipo: 'descarte', etiqueta: 'su test se congela como oro', ex: 250, ey: 300 },
       { d: 'M908,316 C908,384 380,372 360,432', desde: 'c_acum', hasta: 'a_san', etiqueta: 'lote del día', ex: 640, ey: 372 },
       { d: 'M652,316 C652,372 330,380 320,432', desde: 'c_vivo', hasta: 'a_san', tipo: 'descarte', etiqueta: 'IPs marcadas', ex: 560, ey: 350 },
-      { d: 'M216,464 L256,464',   desde: 'a_oro',    hasta: 'a_san', tipo: 'descarte' },
-      { d: 'M432,464 L472,464',   desde: 'a_san',    hasta: 'a_lin' },
-      { d: 'M648,464 L688,464',   desde: 'a_lin',    hasta: 'a_der' },
-      { d: 'M864,464 L904,464',   desde: 'a_der',    hasta: 'a_inf' },
-      { d: 'M1080,464 L1120,464', desde: 'a_inf',    hasta: 'a_ver' },
+      { d: 'M236,464 L256,464',   desde: 'a_oro',    hasta: 'a_san', tipo: 'descarte' },
+      { d: 'M452,464 L472,464',   desde: 'a_san',    hasta: 'a_lin' },
+      { d: 'M668,464 L688,464',   desde: 'a_lin',    hasta: 'a_der' },
+      { d: 'M884,464 L904,464',   desde: 'a_der',    hasta: 'a_inf' },
+      { d: 'M1100,464 L1120,464', desde: 'a_inf',    hasta: 'a_ver' },
       { d: 'M1296,464 L1332,464', desde: 'a_ver',    hasta: 'a_hum' },
       { d: 'M128,496 C128,580 1208,580 1208,496', desde: 'a_oro', hasta: 'a_ver', tipo: 'descarte', etiqueta: 'evalúa vigente y candidato en el oro', ex: 668, ey: 572 },
       { d: 'M1420,432 L1420,316', desde: 'a_hum',    hasta: 'c_cong', etiqueta: 'promover: modelo nuevo', ex: 1476, ey: 374 },
@@ -5216,6 +5225,7 @@ const TOPO_LEDE = {
   respuesta: 'Del veredicto a la regla en el host: feed firmado, réplica en el bastión, agente que verifica la firma y nftables con caducidad.',
   carpetas: 'Dónde vive cada pieza en el repositorio.',
   detector: 'Cómo una observación llega al modelo, cómo se combina con las reglas y qué propone: dos ramas en paralelo que convergen en un O lógico.',
+  entrenamiento: 'Cómo se construyó el modelo, una vez y con tráfico normal de esta red, y cómo se actualiza sin dejarse envenenar: lote diario saneado, candidato cada 30 días y activación solo con aprobación humana.',
 };
 // Vista 3 · Detector híbrido: fases de desarrollo (3.3) que se despliegan bajo
 // el diagrama de operación con «Cómo se desarrolló». Sin acciones: no ejecutan nada.
@@ -5229,7 +5239,12 @@ const TOPO_FASES = [
   'Integración de heurísticos',
   'Evaluación y congelado',
 ];
-const TOPO_VISTAS_VALIDAS = ['red', 'completa', 'detector', 'decision', 'respuesta', 'carpetas'];
+const TOPO_VISTAS_VALIDAS = ['red', 'completa', 'detector', 'decision', 'respuesta', 'carpetas', 'entrenamiento'];
+// Vistas tras el ojo del selector: ocultas hasta pulsarlo. Un enlace, una tecla o
+// cualquier salto del panel a una de ellas también las desbloquea.
+const TOPO_VISTAS_BLOQ = ['detector', 'decision', 'respuesta', 'entrenamiento'];
+let topoDesbloq = false;
+try { topoDesbloq = sessionStorage.getItem('cyberflow_vistas') === '1'; } catch (e) { /* sin sesión */ }
 // Parte el título de una fase en líneas de hasta ~24 caracteres (texto SVG sin ajuste automático).
 function topoPartirTitulo(t, max) {
   const out = [];
@@ -5255,8 +5270,9 @@ function topoBandaDesarrollo(base) {
 }
 const topoCacheOp = {};
 function topoV() {
-  // La vista histórica «construccion» sigue oculta: sus cifras no son las del artículo.
-  if (topoVista === 'construccion' || !TOPO_VISTAS[topoVista]) topoVista = 'completa';
+  // «construccion» es el nombre anterior de la vista 7 (entrenamiento).
+  if (topoVista === 'construccion') topoVista = 'entrenamiento';
+  if (!TOPO_VISTAS[topoVista]) topoVista = 'completa';
   const base = TOPO_VISTAS[topoVista];
   if (topoVista === 'detector') {
     const claveD = 'detector|' + (topoDesarrollo ? 'des' : 'op');
@@ -5295,6 +5311,7 @@ function pintarTopoModo() {
 // vistas con estado muestran la grabación (demo estática) o la telemetría del sensor.
 function topoProcedencia() {
   if (topoVista === 'detector') return { clase: 'metodo', txt: 'Metodología del artículo', tit: 'Explicación fija del artículo sometido (3.3–3.5); no muestra estado vivo' };
+  if (topoVista === 'entrenamiento') return { clase: 'metodo', txt: 'Metodología del artículo', tit: 'Construcción (3.3) y actualización (3.5) tal como se implementaron; en el panel del sensor, la fila 3 muestra además el estado del aprendizaje' };
   if (topoVista === 'carpetas') return null;
   if (window.__GRABACION__) return { clase: 'grabada', txt: 'Demostración grabada', tit: 'Datos reproducidos de una grabación de la demo; no es el estado del laboratorio' };
   return { clase: 'operativo', txt: 'Estado operativo', tit: 'Estado leído de la telemetría de este sensor' };
@@ -5308,7 +5325,7 @@ function pintarTopoProcedencia() {
   }
   const det = topoVista === 'detector';
   const mb = document.getElementById('topoModo');
-  if (mb) mb.hidden = det;
+  if (mb) mb.hidden = det || topoVista === 'entrenamiento';
   const db = document.getElementById('topoDesarrolloBtn');
   if (db) {
     db.hidden = !det;
@@ -5966,18 +5983,18 @@ const TOPO_TEXTO = {
     que: 'F7 (aporte) · Validación en dos planos. INTERNA: demo técnica en vivo, grabada (ataque → detección → respuesta → panel), sin instrumento. EXTERNA: aceptación con el modelo TAM y juicio de expertos (fiabilidad con alfa de Cronbach, validez de contenido con V de Aiken). En curso: por eso la fase está «en curso», no cerrada.',
     nota: 'Se demuestra y se acredita; no son solo palabras.',
   },
-  // ---- Vista CONSTRUCCION Y ENTRENAMIENTO ----
-  // Cifras del informe de calibracion (ensayo-if-v2.json, sha ec3ed063...) y de
-  // la comparacion historica de laboratorio (07-metricas-...-7-modelos.md).
+  // ---- Vista 7 · ENTRENAMIENTO (antes «construccion») ----
+  // 22-dic: cifras alineadas con lo implementado y con el artículo sometido
+  // (3.3.3 Tabla 3, 3.3.4, 4.1) y con cyberflow_aprendizaje.py / [reentrenamiento].
   c_datos: {
-    que: 'Dónde empieza: la línea base de ESTA red, capturada por el espejo SPAN del troncal. Dos fuentes de la misma copia: PCAP crudo (tcpdump) y eve.json (Suricata). El acumulador las pasa por el mismo extractor que el motor y escribe una fila por IP y ventana.',
+    que: 'Dónde empieza: la línea base de ESTA red, capturada por el espejo SPAN del troncal. Dos fuentes de la misma copia: PCAP (tcpdump) y eve.json (Suricata). El acumulador las pasa por el mismo extractor que el motor y escribe una fila por IP y ventana.',
     flujoTit: 'Qué entra',
     flujo: [
       {paso: 'Captura', fichero: 'ppi-motor-capture + suricata', garantia: 'misma interfaz ens37, sin IP'},
-      {paso: 'Acumulación', fichero: 'acumular_v3.py', garantia: 'filas multilayer-v3 (28 del modelo + 3 de capa 2)'},
-      {paso: 'Solo normal (con exclusiones)', fichero: 'Kali apagada en la base', garantia: 'la intención es solo tráfico normal; la contaminación de la Kali que sí quedó documentada (nota S) se excluye por excluir_ventanas y el saneamiento del lote'},
+      {paso: 'Acumulación', fichero: 'acumular_v3.py', garantia: 'filas multilayer-v3 (28 del modelo + 3 de enlace, que no entran)'},
+      {paso: 'Solo tráfico normal', fichero: 'excluir_ventanas', garantia: 'la contaminación documentada de la Kali en la línea base (nota S) se excluye'},
     ],
-    nota: 'Total usado para el IF vigente: 335 202 ventanas normales (204 148 + 65 633 + 65 421). Sin ataques: los de la Kali se reservaron para medir detección después.',
+    nota: 'Base para la partición: 337 719 observaciones normales. La banda de guarda de 60 s descartó 2 778 y quedaron 334 941. Sin ataques: las 84 ventanas de ataque se reservaron para medir la detección.',
   },
   c_limpia: {
     que: 'Limpieza = acotar la ENTRADA, no tocar fórmulas. Se quitan el plano de control del router (CARP 112, pfsync 240), la segunda copia de cada trama que el espejo enseña dos veces y las entidades declaradas fuera de alcance.',
@@ -5987,46 +6004,45 @@ const TOPO_TEXTO = {
       {paso: 'Copias del espejo', fichero: 'extract_multilayer_v3.py', garantia: 'deduplicar_espejo: TTL −1 entre VLAN, idénticas en difusión'},
       {paso: 'Entidades fuera', fichero: 'cyberflow.local.toml', garantia: '[red] excluir: sensor y bastión'},
     ],
-    nota: 'Sin imputación: una ausencia es un cero estructural (no hubo DNS en esa ventana), no un dato perdido. Las filas no elegibles (sin historia suficiente) no entran.',
+    nota: 'Sin imputación: una ausencia es un cero estructural (no hubo DNS en esa ventana), no un dato perdido. El escalado se hace después, al entrenar.',
   },
   c_part: {
-    que: 'Cómo se partió: 204 148 ventanas para entrenar, 65 633 para validar y 65 421 para probar (≈ 61/20/20). Tres grupos porque, además de entrenar, hay que fijar el umbral: la validación lo fija y la prueba queda ciega.',
-    flujoTit: 'Partición sin fuga temporal',
+    que: 'Cómo se partió: bloques temporales de 2 h repartidos en un ciclo determinista de cinco (entrenamiento, entrenamiento, validación, entrenamiento y prueba), unos 60/20/20.',
+    flujoTit: 'Tabla 3 · partición sin fuga temporal',
     flujo: [
-      {paso: 'Bloques horarios', fichero: 'particionar_linea_base.py', garantia: 'reparto cíclico que cubre todo el ciclo diario'},
-      {paso: 'Banda de guarda 60 s', fichero: 'particionar_linea_base.py', garantia: 'ninguna ventana comparte paquetes entre grupos'},
+      {paso: 'Entrenamiento', fichero: '203 967', garantia: 'ajusta el escalador y el Isolation Forest'},
+      {paso: 'Validación', fichero: '65 553', garantia: 'fija el umbral de anomalía'},
+      {paso: 'Prueba', fichero: '65 421', garantia: 'estima la tasa de falsos positivos'},
+      {paso: 'Banda de guarda', fichero: '60 s', garantia: 'al inicio de cada bloque posterior: −2 778 observaciones'},
     ],
-    nota: 'No se baraja al azar: ventanas vecinas comparten tráfico (las de 60 s se solapan) y una partición aleatoria filtraría la prueba en el entrenamiento.',
+    nota: 'No se baraja al azar: las variables miran hasta 60 s atrás y ventanas vecinas comparten tráfico; una partición aleatoria filtraría la prueba en el entrenamiento.',
   },
   c_cand: {
-    que: 'Qué modelos se compararon. En el laboratorio, 7 detectores de una clase con las mismas 28 variables y la misma partición: cuatro variantes de Isolation Forest, LOF, One-Class SVM y Elliptic Envelope. En esta red se reentrenó un solo candidato, el Isolation Forest (500 árboles).',
-    flujoTit: 'Los siete del laboratorio (F1 · FPR de prueba)',
+    que: 'Qué modelos se compararon: con las mismas 28 variables y la misma partición, el Isolation Forest frente a One-Class SVM, Local Outlier Factor, Elliptic Envelope y PCA.',
+    flujoTit: 'Resultado del Isolation Forest (prueba, α = 0,01)',
     flujo: [
-      {paso: 'ocsvm_scaled', fichero: 'One-Class SVM RBF', garantia: 'F1 0,903 · recall 88,3 % · FPR 4,71 %'},
-      {paso: 'if_uniform / if_exact_collapsed', fichero: 'Isolation Forest', garantia: 'F1 0,696 · recall 57,5 % · FPR 5,07 %'},
-      {paso: 'if_primary / if_scaled_weighted', fichero: 'Isolation Forest', garantia: 'F1 0,674 · recall 54,2 % · FPR 4,35 %'},
-      {paso: 'lof_scaled', fichero: 'Local Outlier Factor', garantia: 'F1 0,579 · recall 43,0 % · FPR 3,62 %'},
-      {paso: 'elliptic_envelope_scaled', fichero: 'Elliptic Envelope', garantia: 'F1 0,405 · recall 27,4 % · FPR 5,07 %'},
+      {paso: 'Recall', fichero: '84 ventanas de ataque', garantia: '59,52 % (50/84)'},
+      {paso: 'FPR', fichero: '65 421 ventanas normales', garantia: '0,87 %, la menor de los cinco'},
+      {paso: 'F1', fichero: 'mismo conjunto', garantia: '14,27 %, el mayor de los cinco'},
     ],
-    nota: 'Por qué el IF y no el ganador: el OCSVM ganó en el laboratorio, pero se eligió después de ver la prueba (sesgo declarado) y no transfirió a esta red. El IF se reentrenó porque es el que la configuración inicial designaba como principal, y se midió con un objetivo de FPR fijado de antemano.',
+    nota: 'Las comparaciones de laboratorio anteriores (siete detectores) son históricas del predecesor y no son las del artículo.',
   },
   c_metr: {
-    que: 'Con qué métricas. Sobre tráfico normal: FPR en validación (para fijar el umbral) y en prueba (una sola vez). Sobre ataques: tasa de detección con la Kali. En el laboratorio, además: precisión, recall, F1, MCC, ROC-AUC y PR-AUC, con McNemar + Holm entre pares.',
-    flujoTit: 'Métricas del IF vigente',
+    que: 'Con qué métricas: FPR sobre tráfico normal (en validación para fijar el umbral y en prueba una sola vez), recall sobre las ventanas de ataque y F1 para comparar.',
+    flujoTit: 'Métricas del IF seleccionado',
     flujo: [
-      {paso: 'FPR validación', fichero: 'ensayo-if-v2.json', garantia: '1,00 % (por construcción: α = 0,01)'},
-      {paso: 'FPR prueba', fichero: 'Tabla 6 (4.1)', garantia: '0,87 % sobre 65 421 ventanas normales; IF offline'},
-      {paso: 'Detección Kali', fichero: 'nota M', garantia: '50/84 = 59,5 % global'},
+      {paso: 'FPR validación', fichero: 'percentil 1', garantia: '1,00 % por construcción (α = 0,01)'},
+      {paso: 'FPR prueba', fichero: '65 421 normales', garantia: '0,87 %'},
+      {paso: 'Recall', fichero: '84 de ataque', garantia: '59,52 %'},
     ],
-    nota: 'El corte usa validación con α=0,01. El 0,87 % es del IF offline, no del híbrido; evaluación reutilizada, no test ciego independiente.',
+    nota: 'α se eligió con los controles de la Campaña A. El 0,87 % es del IF offline, no del detector híbrido.',
   },
   c_sel: {
-    que: 'El OCSVM del laboratorio marca 99,57 % del tráfico normal como anómalo. El IF limpio obtiene FPR 0,87 % y recall 50/84, precisión 8,10 % (α = 0,01). Se mide transferencia a esta red; no superioridad intrínseca ni cumplimiento de una meta de aceptación independiente.',
-    nota: 'La ablación 6/9, 7/9 y 9/9 es histórica del predecesor. El modelo limpio requiere su campaña final; no trasladar esas coberturas.',
-    enlace: { href: '#s-modelo', txt: 'Ver «Pruebas previas» y la ablación' },
+    que: 'Se eligió el Isolation Forest: con α = 0,01 obtuvo la menor FPR (0,87 %) y el mayor F1 (14,27 %) de los cinco, con recall 59,52 %.',
+    nota: 'Se mide transferencia a esta red, no superioridad intrínseca del modelo. Por eso el IF solo genera ALERT y las reglas deciden la restricción.',
   },
   c_cong: {
-    que: 'Pipeline con escalador e IF; percentil α=0,01 en validación: score_samples < −0,622389 (decision_function < −0,122389). No se reajusta durante la evaluación.',
+    que: 'Pipeline con escalador e IF (500 árboles, 256 observaciones por árbol, semilla 20260813); percentil α=0,01 en validación: score_samples < −0,622389 (decision_function < −0,122389). No se reajusta durante la evaluación.',
     flujoTit: 'Qué queda fijo',
     flujo: [
       {paso: 'Pipeline', fichero: 'if_limpio_2026_10_desplegable.joblib', garantia: 'sha256 df547da0…fd60'},
@@ -6050,7 +6066,7 @@ const TOPO_TEXTO = {
     nota: 'Las filas acumuladas no entran tal cual a entrenar: cada noche pasan por el saneamiento (fila 3), que retira lo marcado y lo atípico.',
   },
   c_vivo: {
-    que: 'Motor en vivo: puntúa cada IP cada 10 s y decide PERMIT o ALERT (LIMIT/BLOCK). Para el aprendizaje, cada IP que marca queda señalada: sus ventanas de ese momento no entrarán al entrenamiento.',
+    que: 'Motor en vivo: puntúa cada IP cada 10 s y registra PERMIT o ALERT; las reglas proponen LIMIT o BLOCK. Para el aprendizaje, cada IP que marca queda señalada: sus ventanas de ese momento no entrarán al entrenamiento.',
     nota: 'Es la primera defensa contra el envenenamiento: lo que el sistema ya consideró sospechoso nunca se aprende como normal.',
   },
   a_oro: {
@@ -6064,7 +6080,7 @@ const TOPO_TEXTO = {
     nota: 'Si la red cambia de verdad (nueva VLAN, Wazuh, AAA) el oro deja de representarla: entonces se recalibra entera y se crea un oro nuevo.',
   },
   a_san: {
-    que: '① Saneamiento: cada noche se cierra el lote del día anterior y se filtra antes de que pueda entrenar.',
+    que: '① Saneamiento: cada noche, a las 00:30 UTC (cyberflow-aprendizaje.timer), se cierra el lote del día anterior y se filtra antes de que pueda entrenar. Su distribución se compara con el conjunto de oro.',
     flujoTit: 'Cuatro filtros',
     flujo: [
       {paso: 'Ventanas excluidas', fichero: 'excluir_ventanas', garantia: 'fuera los tramos declarados, como la ráfaga de la Kali del 27-sep'},
@@ -6083,11 +6099,12 @@ const TOPO_TEXTO = {
     nota: 'Si la señal se sostiene 3 días, toca reentrenar antes de la cadencia de 30 días. La deriva solo adelanta el reentrenamiento: nunca cambia el modelo por sí sola.',
   },
   a_inf: {
-    que: '③ Candidato con límite de influencia: se suman los lotes aceptados a la base de la calibración, con topes, y se repite la misma cadena (partición sin fuga → entrenar → umbral en validación → Pipeline + manifiesto).',
+    que: '③ Candidato con límite de influencia: se prepara cada 30 días con al menos 7 lotes aceptados, o antes si la deriva se sostiene 3 mediciones diarias seguidas o se pide a mano. Se suman los lotes a la base de la calibración, con topes, y se repite la misma cadena (partición sin fuga → entrenar → umbral en validación → Pipeline + manifiesto).',
     flujoTit: 'Topes',
     flujo: [
-      {paso: 'Fracción nueva', fichero: 'max_fraccion_nueva', garantia: 'lo nuevo ≤ 30 % del entrenamiento'},
-      {paso: 'Por IP', fichero: 'max_fraccion_ip', garantia: 'ninguna IP > 10 % de lo nuevo'},
+      {paso: 'Cadencia', fichero: 'cadencia_dias · dias_minimos', garantia: '30 días · ≥ 7 lotes aceptados'},
+      {paso: 'Fracción nueva', fichero: 'max_fraccion_nueva', garantia: 'lo nuevo ≤ 30 % del conjunto combinado'},
+      {paso: 'Por IP', fichero: 'max_fraccion_ip', garantia: 'ninguna IP > 10 % de lo nuevo, calculado antes del recorte'},
       {paso: 'Nunca el oro', fichero: 'claves (IP, ventana)', garantia: 'sus filas se excluyen del entrenamiento'},
     ],
     nota: 'Un equipo que inunda la red no puede mover el modelo. El candidato se escribe en candidatos/<id>/ y no toca el modelo en uso.',
@@ -6096,14 +6113,14 @@ const TOPO_TEXTO = {
     que: 'Veredicto: vigente y candidato se puntúan sobre los MISMOS conjuntos (oro para el FPR, ataques etiquetados para la detección).',
     flujoTit: 'Tres resultados',
     flujo: [
-      {paso: 'PROMOVIBLE', fichero: 'candidato.json', garantia: 'FPR ≤ vigente y detección ≥ vigente'},
+      {paso: 'PROMOVIBLE', fichero: 'candidato.json', garantia: 'FPR ≤ vigente + 0,5 pp y detección ≥ vigente'},
       {paso: 'NO_PROMOVER', fichero: 'candidato.json', garantia: 'empeora una de las dos: se queda el vigente'},
       {paso: 'EVALUACION_INCOMPLETA', fichero: 'candidato.json', garantia: 'sin ataques etiquetados no se sabe si detecta igual'},
     ],
   },
   a_hum: {
     que: 'Aprobación humana: el modelo en uso solo cambia con «promover», que lanza una persona. Deja copia del .toml y apunta motor y panel al candidato; «revertir» lo deshace. Se conservan 3 modelos de respaldo.',
-    nota: 'Por qué no es automático: un modelo que se despliega solo puede aprender un ataque lento como normal. Todo lo automático ocurre fuera del modelo en uso.',
+    nota: 'Por qué no es automático: un modelo que se despliega solo puede aprender un ataque lento como normal. Todo lo automático ocurre fuera del modelo en uso. Alcance del artículo: los ensayos usaron el modelo congelado; la evaluación y activación de candidatos reentrenados quedó fuera del alcance experimental.',
   },
 };
 
@@ -6337,6 +6354,9 @@ function renderTopologia(status) {
     est[n.id] = topoEstado(n.id, status);
     // Nodos de las vistas de construccion: sin estado vivo, llevan su cifra fija.
     if (est[n.id].valor === '—' && n.val) est[n.id] = Object.assign({}, est[n.id], { valor: n.val });
+    // Demo estática: la grabación no trae aprendizaje real; la fila 3 de la vista 7
+    // enseña la metodología, no un «desactivado» del contenedor de la demo.
+    if (window.__GRABACION__ && topoVista === 'entrenamiento' && /^a_/.test(n.id) && n.val) est[n.id] = { estado: '', valor: n.val, datos: {} };
   }
 
   const grupos = v.grupos.map(g => {
@@ -6500,10 +6520,31 @@ function escalaActual() {
 function topoHash() {
   return '#s-topologia' + (topoVista !== 'completa' ? '/' + topoVista : '');
 }
+// Ojo del selector: muestra u oculta los botones de las vistas bloqueadas. Se
+// recuerda solo en esta pestaña (sessionStorage).
+function pintarOjo() {
+  document.querySelectorAll('#topoVista .vista-bloq').forEach(b => { b.hidden = !topoDesbloq; });
+  const o = document.getElementById('topoOjo');
+  if (o) {
+    o.setAttribute('aria-pressed', topoDesbloq ? 'true' : 'false');
+    const t = topoDesbloq ? 'Ocultar las vistas 3, 4, 5 y 7' : 'Mostrar las vistas ocultas';
+    o.title = t; o.setAttribute('aria-label', t);
+  }
+}
+function fijarOjo(abierto) {
+  topoDesbloq = !!abierto;
+  try { sessionStorage.setItem('cyberflow_vistas', topoDesbloq ? '1' : '0'); } catch (e) { /* sin sesión */ }
+  pintarOjo();
+  if (!topoDesbloq && TOPO_VISTAS_BLOQ.includes(topoVista)) fijarVistaTopo('completa');
+}
+pintarOjo();
+on('topoOjo', 'click', () => fijarOjo(!topoDesbloq));
 function fijarVistaTopo(vista, sel) {
+  if (vista === 'construccion') vista = 'entrenamiento';
   if (!TOPO_VISTAS_VALIDAS.includes(vista)) return;
+  if (TOPO_VISTAS_BLOQ.includes(vista) && !topoDesbloq) fijarOjo(true);
   topoVista = vista;
-  document.querySelectorAll('#topoVista button').forEach(x => {
+  document.querySelectorAll('#topoVista button[data-vista]').forEach(x => {
     const act = x.dataset.vista === vista;
     x.classList.toggle('active', act);
     x.setAttribute('aria-pressed', act ? 'true' : 'false');
@@ -6526,10 +6567,10 @@ on('topoVista', 'click', (ev) => {
   if (!b || b.disabled) return;
   fijarVistaTopo(b.dataset.vista);
 });
-// Teclado: flechas dentro del selector de vistas y teclas 1–6 con el Mapa visible.
+// Teclado: flechas dentro del selector de vistas y teclas 1–7 con el Mapa visible.
 on('topoVista', 'keydown', (ev) => {
   if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
-  const bs = [...document.querySelectorAll('#topoVista button[data-vista]:not([disabled])')];
+  const bs = [...document.querySelectorAll('#topoVista button[data-vista]:not([disabled]):not([hidden])')];
   const i = bs.indexOf(document.activeElement);
   if (i < 0) return;
   ev.preventDefault();
@@ -6538,7 +6579,7 @@ on('topoVista', 'keydown', (ev) => {
   fijarVistaTopo(b.dataset.vista);
 });
 document.addEventListener('keydown', (ev) => {
-  if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-6]$/.test(ev.key)) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^[1-7]$/.test(ev.key)) return;
   const sec = document.getElementById('s-topologia');
   if (!sec || !sec.classList.contains('pag-activa')) return;
   const t = ev.target;
@@ -6770,8 +6811,8 @@ function renderTopoDetalle() {
   const cabIp = n.fase ? `<span class="state">Fase ${n.fase} de ${TOPO_FASES.length}</span>`
     : n.host && n.ip ? `<span class="state">${n.ip}</span>` : `<span class="state ${e.estado}">${e.valor}</span>`;
   const herr = herramientasHTML(n.id);
-  // Vista 3 y leyenda de la vista 5: explicación fija, se dice de dónde sale.
-  const fijo = /^(h|f|r)_/.test(n.id);
+  // Vista 3, leyenda de la vista 5 y construcción (vista 7): explicación fija.
+  const fijo = /^(h|f|r|c)_/.test(n.id);
   const chip = fijo ? '<span class="proc-chip metodo" title="Explicación fija del artículo sometido; no es estado vivo">Metodología del artículo</span>' : '';
   const enlaces = (t.enlaces || []).map(l => l.vista
     ? `<a href="#s-topologia/${l.vista}" data-topo-vista="${l.vista}"${l.sel ? ` data-topo-sel="${l.sel}"` : ''}>${l.txt} &rarr;</a>`
@@ -7793,7 +7834,7 @@ function mostrarSeccion(id, subir) {
 // #s-topologia/<vista> abre el Mapa directamente en esa vista (p. ej. /detector).
 function vistaDeHash(h) {
   const partes = String(h || '').split('/');
-  if (partes[0] === 's-topologia' && partes[1] && TOPO_VISTAS_VALIDAS.includes(partes[1])) fijarVistaTopo(partes[1]);
+  if (partes[0] === 's-topologia' && partes[1] && (TOPO_VISTAS_VALIDAS.includes(partes[1]) || partes[1] === 'construccion')) fijarVistaTopo(partes[1]);
   return partes[0];
 }
 document.addEventListener('click', (ev) => {
